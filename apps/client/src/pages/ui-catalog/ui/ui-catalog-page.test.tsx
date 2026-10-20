@@ -1,9 +1,11 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { UnistylesRuntime } from 'react-native-unistyles';
 
+import { setPreference } from '@/entities/preference';
 import { i18n } from '@/shared/i18n';
-import { setThemePreference } from '@/shared/ui';
+import { ToastProvider } from '@/shared/ui';
 
 import { UiCatalogPage } from './ui-catalog-page';
 
@@ -15,8 +17,16 @@ jest.mock('react-native-reanimated', () => {
   return { __esModule: true, ...actual, default: actual['default'], useReducedMotion: () => true };
 });
 
-// En la app la raíz de gestos la pone AppProviders; aquí se renderiza la página sola.
-const renderPage = () => render(<UiCatalogPage />, { wrapper: GestureHandlerRootView });
+// En la app la raíz de gestos y los toasts los pone AppProviders; aquí se renderiza la página sola.
+function Wrapper({ children }: { children: ReactNode }) {
+  return (
+    <GestureHandlerRootView>
+      <ToastProvider dismissLabel="Descartar">{children}</ToastProvider>
+    </GestureHandlerRootView>
+  );
+}
+
+const renderPage = () => render(<UiCatalogPage />, { wrapper: Wrapper });
 
 const radioIn = (group: string, option: string) =>
   within(screen.getByLabelText(group)).getByRole('radio', { name: option });
@@ -26,7 +36,8 @@ describe('UiCatalogPage', () => {
   // tema y al idioma por defecto la re-renderiza: va dentro de act para no dejar avisos.
   afterEach(async () => {
     await act(async () => {
-      setThemePreference('system');
+      setPreference('theme', 'system');
+      setPreference('language', null);
       await i18n.changeLanguage('es');
     });
   });

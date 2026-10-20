@@ -1,7 +1,9 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { i18n } from '@/shared/i18n';
+import { ToastProvider } from '@/shared/ui';
 
 import { UiCatalogPage } from './ui-catalog-page';
 
@@ -12,7 +14,16 @@ jest.mock('react-native-reanimated', () => {
   return { __esModule: true, ...actual, default: actual['default'], useReducedMotion: () => true };
 });
 
-const renderPage = () => render(<UiCatalogPage />, { wrapper: GestureHandlerRootView });
+// En la app la raíz de gestos y los toasts los pone AppProviders; aquí se renderiza la página sola.
+function Wrapper({ children }: { children: ReactNode }) {
+  return (
+    <GestureHandlerRootView>
+      <ToastProvider dismissLabel="Descartar">{children}</ToastProvider>
+    </GestureHandlerRootView>
+  );
+}
+
+const renderPage = () => render(<UiCatalogPage />, { wrapper: Wrapper });
 
 /** Espera real (temporizadores de la página: debounce, salida de toasts y hojas). */
 const wait = (ms: number) =>

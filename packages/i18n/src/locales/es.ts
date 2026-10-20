@@ -13,6 +13,41 @@ export const es = {
     agenda: 'Agenda',
     habits: 'Hábitos y Metas',
   },
+  nav: {
+    tabs: {
+      expenses: {
+        overview: 'Resumen',
+        transactions: 'Movimientos',
+        scan: 'Escanear',
+        budgets: 'Presupuestos',
+        analytics: 'Análisis',
+      },
+      stocks: {
+        portfolio: 'Portafolio',
+        market: 'Mercado',
+        watchlist: 'Watchlist',
+        trades: 'Operaciones',
+        insights: 'Análisis IA',
+      },
+      wealth: {
+        overview: 'Resumen',
+        assets: 'Activos',
+        liabilities: 'Pasivos',
+        projections: 'Proyecciones',
+      },
+      agenda: {
+        calendar: 'Calendario',
+        upcoming: 'Próximos',
+        categories: 'Categorías',
+      },
+      habits: {
+        today: 'Hoy',
+        list: 'Hábitos',
+        goals: 'Metas',
+        tasks: 'Tareas',
+      },
+    },
+  },
   preferences: {
     theme: {
       label: 'Tema',

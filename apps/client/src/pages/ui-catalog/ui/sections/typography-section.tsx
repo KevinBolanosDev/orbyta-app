@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
-import { useLanguage, useTranslation, type Language } from '@/shared/i18n';
+import { useNumberLocale, useTranslation, type NumberFormat } from '@/shared/i18n';
 import { fontFamily, Text, TYPE_VARIANTS, typeScale, type TypeVariant } from '@/shared/ui';
 
 import { toTokenName } from '../../lib/token-name';
@@ -10,8 +10,8 @@ import { CatalogSection, CatalogSubheading } from '../catalog-section';
 const SAMPLE_AMOUNT = 1_234_567.89;
 
 /** Cifra de muestra con el separador del idioma (el formato de moneda real llega en F2). */
-function formatSample(language: Language): string {
-  return new Intl.NumberFormat(language === 'es' ? 'es-CO' : 'en-US', {
+function formatSample(locale: NumberFormat): string {
+  return new Intl.NumberFormat(locale, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(SAMPLE_AMOUNT);
@@ -20,11 +20,11 @@ function formatSample(language: Language): string {
 /** Escala tipográfica (§2.3) y las cinco familias, incluidas las de marca (§11.1). */
 export function TypographySection() {
   const { t } = useTranslation();
-  const [language] = useLanguage();
+  const locale = useNumberLocale();
 
   const sampleFor = (variant: TypeVariant): string => {
     const token = typeScale[variant];
-    if ('tabularNums' in token) return formatSample(language);
+    if ('tabularNums' in token) return formatSample(locale);
     if (variant.startsWith('display') || variant.startsWith('title'))
       return t('catalog.samples.heading');
     if (variant.startsWith('body')) return t('catalog.samples.body');

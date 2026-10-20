@@ -1,7 +1,8 @@
-import { darkColors, lightColors, THEME_PREFERENCE_KEY } from '@/shared/ui';
+import { PREFERENCES_STORAGE_KEY } from '@/entities/preference';
+import { darkColors, lightColors } from '@/shared/ui';
 
 // public/index.html pinta el fondo y aplica el tema guardado antes de que cargue el JS (ADR 0012).
-// Como es HTML estático no puede importar los tokens; esta prueba evita que se desalineen.
+// Como es HTML estático no puede importar los tokens ni el store; esta prueba evita que se desalineen.
 
 const fs = jest.requireActual<{ readFileSync: (path: string, encoding: 'utf8') => string }>('fs');
 
@@ -14,8 +15,10 @@ function readIndexHtml(): string {
 describe('public/index.html', () => {
   const html = readIndexHtml();
 
-  it('reads the same storage key as the theme preference', () => {
-    expect(html).toContain(`localstorage.getitem('${THEME_PREFERENCE_KEY}')`);
+  it('reads the theme from the persisted preferences', () => {
+    expect(html).toContain(`localstorage.getitem('${PREFERENCES_STORAGE_KEY}')`);
+    // Forma que guarda zustand persist: { state: { theme }, version }.
+    expect(html).toContain('stored.state.theme');
   });
 
   it('paints the background of both themes with the bg tokens', () => {

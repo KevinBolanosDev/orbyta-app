@@ -107,10 +107,15 @@ export default [
     },
   },
   {
-    // Archivos de config en CommonJS: se permite require().
+    // Archivos de config y config plugins de Expo en CommonJS: se permite require().
     name: 'gravyx/client/config-files',
     // Con prefijo `**/` porque lint-staged lanza ESLint desde la raíz del repo con `--config`.
-    files: ['**/*.config.{js,mjs,ts}', '**/jest.resolver.js', '**/workspace-singletons.js'],
+    files: [
+      '**/*.config.{js,mjs,ts}',
+      '**/jest.resolver.js',
+      '**/workspace-singletons.js',
+      '**/plugins/*.js',
+    ],
     rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
 ];

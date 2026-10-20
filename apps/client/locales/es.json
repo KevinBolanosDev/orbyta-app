@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Gravyx Ascenda",
+    "NSFaceIDUsageDescription": "Gravyx Ascenda usa Face ID para desbloquear la app y proteger tus finanzas."
+  }
+}

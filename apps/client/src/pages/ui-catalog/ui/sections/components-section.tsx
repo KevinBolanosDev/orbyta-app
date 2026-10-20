@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
-import { useLanguage, useTranslation } from '@/shared/i18n';
+import { useNumberLocale, useTranslation } from '@/shared/i18n';
 import {
   AmountPrivacyProvider,
   AmountText,
@@ -33,9 +33,8 @@ const AVATARS = ['Ana Gómez', 'Bancolombia', 'Interactive Brokers', 'Rappi'];
 /** Primitivas de contenido y acción de F1.4 (§7.1), con modo privado para los montos. */
 export function ComponentsSection() {
   const { t } = useTranslation();
-  const [language] = useLanguage();
   const { theme } = useUnistyles();
-  const locale = language === 'es' ? 'es-CO' : 'en-US';
+  const locale = useNumberLocale();
   const [hidden, setHidden] = useState(false);
   const [presses, setPresses] = useState(0);
   const [replay, setReplay] = useState(0);

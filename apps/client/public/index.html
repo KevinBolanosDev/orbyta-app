@@ -7,22 +7,24 @@
     <meta name="color-scheme" content="dark light" />
     <title>%WEB_TITLE%</title>
     <!--
-      Sin parpadeo de tema (ADR 0012). Antes de que cargue el JS:
-      1. El script lee la preferencia guardada (misma clave que src/shared/ui/theme-preference.ts) y,
-         si es claro u oscuro, pone esa clase en <html>, igual que hace Unistyles después.
+      Sin parpadeo de tema (ADR 0012, ADR 0021). Antes de que cargue el JS:
+      1. El script lee el tema de las preferencias guardadas (misma clave y forma que
+         src/entities/preference, `{ state: { theme } }`) y, si es claro u oscuro, pone esa clase
+         en <html>, igual que hace Unistyles después.
       2. El CSS pinta el fondo de cada tema (color.bg). Con "sistema" decide prefers-color-scheme.
-      Los colores deben ser los tokens; lo revisa src/shared/ui/index-html.test.ts.
+      Clave, forma y colores los revisa src/application/providers/index-html.test.ts.
     -->
     <script>
       (function () {
         try {
-          var preference = window.localStorage.getItem('gravyx.theme');
+          var stored = JSON.parse(window.localStorage.getItem('gravyx.preferences') || 'null');
+          var preference = stored && stored.state && stored.state.theme;
           if (preference === 'light' || preference === 'dark') {
             document.documentElement.classList.add(preference);
             document.documentElement.style.colorScheme = preference;
           }
         } catch (error) {
-          // Sin acceso a localStorage (modo privado estricto): se sigue al sistema.
+          // Sin acceso a localStorage (modo privado estricto) o dato dañado: se sigue al sistema.
         }
       })();
     </script>

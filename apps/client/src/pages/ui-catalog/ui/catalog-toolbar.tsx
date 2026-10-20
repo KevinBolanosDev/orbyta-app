@@ -1,8 +1,9 @@
 import { View } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
+import { setPreference, usePreferences } from '@/entities/preference';
 import { SUPPORTED_LANGUAGES, useLanguage, useTranslation } from '@/shared/i18n';
-import { Text, THEME_PREFERENCES, useThemePreference } from '@/shared/ui';
+import { Text, THEME_PREFERENCES } from '@/shared/ui';
 
 import { ChoiceGroup } from './choice-group';
 
@@ -29,8 +30,8 @@ export function CatalogToolbar({
 }: CatalogToolbarProps) {
   const { t } = useTranslation();
   const { rt } = useUnistyles();
-  const [themePreference, setThemePreference] = useThemePreference();
-  const [language, setLanguage] = useLanguage();
+  const themePreference = usePreferences((preferences) => preferences.theme);
+  const language = useLanguage();
 
   return (
     <View style={styles.toolbar}>
@@ -44,7 +45,9 @@ export function CatalogToolbar({
         <ChoiceGroup
           label={t('preferences.theme.label')}
           value={themePreference}
-          onChange={setThemePreference}
+          onChange={(theme) => {
+            setPreference('theme', theme);
+          }}
           options={THEME_PREFERENCES.map((preference) => ({
             value: preference,
             label: t(`preferences.theme.${preference}`),
@@ -53,7 +56,9 @@ export function CatalogToolbar({
         <ChoiceGroup
           label={t('preferences.language.label')}
           value={language}
-          onChange={setLanguage}
+          onChange={(code) => {
+            setPreference('language', code);
+          }}
           options={SUPPORTED_LANGUAGES.map((code) => ({
             value: code,
             label: t(`preferences.language.${code}`),

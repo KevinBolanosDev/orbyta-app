@@ -112,6 +112,8 @@ minimumReleaseAgeExclude:
   - 'expo-blur@58.0.4'
   - 'expo-haptics@58.0.7'
   - 'react-native-svg@15.16.0'
+  # F2: expo-crypto en la versión que pide Expo SDK 58 (publicada el 2026-10-16; cumple 7 días el 2026-10-23).
+  - 'expo-crypto@58.0.7'
   - 'expo-constants@58.0.12'
   - 'expo-dev-client@58.0.14'
   - 'expo-dev-launcher@58.0.14'

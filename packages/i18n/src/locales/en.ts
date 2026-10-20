@@ -14,6 +14,41 @@ export const en: TranslationResource = {
     agenda: 'Agenda',
     habits: 'Habits & Goals',
   },
+  nav: {
+    tabs: {
+      expenses: {
+        overview: 'Overview',
+        transactions: 'Transactions',
+        scan: 'Scan',
+        budgets: 'Budgets',
+        analytics: 'Analytics',
+      },
+      stocks: {
+        portfolio: 'Portfolio',
+        market: 'Market',
+        watchlist: 'Watchlist',
+        trades: 'Trades',
+        insights: 'AI insights',
+      },
+      wealth: {
+        overview: 'Overview',
+        assets: 'Assets',
+        liabilities: 'Liabilities',
+        projections: 'Projections',
+      },
+      agenda: {
+        calendar: 'Calendar',
+        upcoming: 'Upcoming',
+        categories: 'Categories',
+      },
+      habits: {
+        today: 'Today',
+        list: 'Habits',
+        goals: 'Goals',
+        tasks: 'Tasks',
+      },
+    },
+  },
   preferences: {
     theme: {
       label: 'Theme',

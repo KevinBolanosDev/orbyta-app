@@ -1,5 +1,17 @@
-// shared/config — API pública. Variables públicas de entorno y valores de región.
-// Lo consumen: shared/api (URL del API), la página wiring (zona horaria) y la ruta /dev/ui
-// (si el catálogo visual está habilitado).
+// shared/config — API pública. Variables públicas de entorno y el registro de módulos.
+// Lo consumen: shared/api (URL del API), la ruta /dev/ui (si el catálogo visual está habilitado),
+// entities/preference (orden de módulos) y, desde F2.2, conmutador, tab bar, Hub y configuración.
 export { env, isDevCatalogEnabled } from './env';
-export { DEFAULT_TIME_ZONE } from './region';
+export {
+  DEFAULT_MODULE_ORDER,
+  isModuleId,
+  MODULE_IDS,
+  MODULE_TABS,
+  MODULES,
+  moduleTabHref,
+  normalizeModuleOrder,
+  type ModuleDefinition,
+  type ModuleId,
+  type ModuleTab,
+  type ModuleTabId,
+} from './modules';

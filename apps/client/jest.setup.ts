@@ -8,6 +8,8 @@
 //    devuelve vacío (igual que en @repo/ui).
 // 5. `useIsFocused` de expo-router: las páginas se prueban también sueltas, sin navegador (donde el
 //    hook real lanza). En las pruebas la pantalla siempre está enfocada.
+// 6. expo-localization: el dispositivo de las pruebas está en español de Colombia (es-CO, Bogotá),
+//    así los textos y formatos son siempre los mismos. Cada prueba puede cambiarlo con `mock…Once`.
 import mockAsyncStorage from '@react-native-async-storage/async-storage/jest/async-storage-mock';
 import { setUpTests } from 'react-native-reanimated';
 import 'react-native-unistyles/mocks';
@@ -17,6 +19,37 @@ jest.mock('react-native-worklets', () => ({
   ...jest.requireActual<Record<string, unknown>>('react-native-worklets'),
   getUIRuntimeHolder: () => undefined,
 }));
+
+jest.mock('expo-localization', () => {
+  const locale = {
+    languageTag: 'es-CO',
+    languageCode: 'es',
+    regionCode: 'CO',
+    languageRegionCode: 'CO',
+    currencyCode: 'COP',
+    currencySymbol: '$',
+    languageCurrencyCode: 'COP',
+    languageCurrencySymbol: '$',
+    decimalSeparator: ',',
+    digitGroupingSeparator: '.',
+    textDirection: 'ltr',
+    measurementSystem: 'metric',
+    temperatureUnit: 'celsius',
+    languageScriptCode: null,
+  };
+  const calendar = {
+    calendar: 'gregory',
+    timeZone: 'America/Bogota',
+    uses24hourClock: false,
+    firstWeekday: 1,
+  };
+  return {
+    getLocales: jest.fn(() => [locale]),
+    getCalendars: jest.fn(() => [calendar]),
+    useLocales: () => [locale],
+    useCalendars: () => [calendar],
+  };
+});
 
 jest.mock('expo-router', () => ({
   ...jest.requireActual<Record<string, unknown>>('expo-router'),

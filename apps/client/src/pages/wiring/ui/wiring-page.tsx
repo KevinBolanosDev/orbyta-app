@@ -5,8 +5,8 @@ import { useState } from 'react';
 import { toIsoDate } from '@repo/utils';
 
 import { PreviewBuyForm } from '@/features/preview-buy';
-import { DEFAULT_TIME_ZONE, isDevCatalogEnabled } from '@/shared/config';
-import { useTranslation } from '@/shared/i18n';
+import { isDevCatalogEnabled } from '@/shared/config';
+import { useTimeZone, useTranslation } from '@/shared/i18n';
 import { BrandLockup, Button, Card, Screen, Text } from '@/shared/ui';
 import { ApiStatusCard } from '@/widgets/api-status';
 
@@ -18,8 +18,9 @@ import { ApiStatusCard } from '@/widgets/api-status';
  */
 export function WiringPage() {
   const { t } = useTranslation();
+  const timeZone = useTimeZone();
   // La fecha se calcula una sola vez al montar; leer la hora durante el render lo haría impuro.
-  const [today] = useState(() => toIsoDate(new Date(), DEFAULT_TIME_ZONE));
+  const [today] = useState(() => toIsoDate(new Date(), timeZone));
 
   return (
     <Screen>
