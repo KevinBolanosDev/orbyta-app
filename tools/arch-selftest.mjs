@@ -10,11 +10,11 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 const cases = [
   {
-    name: 'client: an entity imports a feature (upward import)',
+    name: 'client: an entity imports a widget (upward import)',
     cwd: 'apps/client',
     probeDir: 'src/entities/arch-probe',
     file: 'src/entities/arch-probe/index.ts',
-    content: "export { PreviewBuyForm } from '@/features/preview-buy';\n",
+    content: "export { ModuleRail } from '@/widgets/module-switcher';\n",
     command: 'pnpm exec eslint src/entities/arch-probe/index.ts',
     expect: 'boundaries/dependencies',
   },
@@ -23,7 +23,8 @@ const cases = [
     cwd: 'apps/client',
     probeDir: 'src/features/arch-probe',
     file: 'src/features/arch-probe/index.ts',
-    content: "export { getHealth } from '@/entities/system-status/api/get-health';\n",
+    content:
+      "export { usePreferencesStore } from '@/entities/preference/model/preferences-store';\n",
     command: 'pnpm exec eslint src/features/arch-probe/index.ts',
     expect: 'boundaries/dependencies',
   },
@@ -32,7 +33,7 @@ const cases = [
     cwd: 'apps/client',
     probeDir: 'src/widgets/arch-probe',
     file: 'src/widgets/arch-probe/index.ts',
-    content: "export { ApiStatusCard } from '@/widgets/api-status';\n",
+    content: "export { AppHeader } from '@/widgets/app-header';\n",
     command: 'pnpm exec eslint src/widgets/arch-probe/index.ts',
     expect: 'boundaries/dependencies',
   },

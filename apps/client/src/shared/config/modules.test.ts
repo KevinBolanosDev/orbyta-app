@@ -4,10 +4,13 @@ import {
   DEFAULT_MODULE_ORDER,
   isModuleId,
   MODULE_IDS,
+  MODULE_PHASE,
   MODULE_TABS,
   MODULES,
+  moduleFromPathname,
   moduleTabHref,
   normalizeModuleOrder,
+  tabLabelKey,
 } from './modules';
 
 describe('module registry', () => {
@@ -39,7 +42,10 @@ describe('module registry', () => {
     for (const id of MODULE_IDS) {
       expect(es.modules[id]).toBeTruthy();
       const labels: Record<string, string> = es.nav.tabs[id];
-      for (const tab of MODULE_TABS[id]) expect(labels[tab]).toBeTruthy();
+      for (const tab of MODULE_TABS[id]) {
+        expect(labels[tab]).toBeTruthy();
+        expect(tabLabelKey(id, tab)).toBe(`nav.tabs.${id}.${tab}`);
+      }
     }
   });
 
@@ -58,5 +64,23 @@ describe('module registry', () => {
       'agenda',
     ]);
     expect(normalizeModuleOrder([])).toEqual([...DEFAULT_MODULE_ORDER]);
+  });
+
+  it('derives the module from a pathname and falls back to the hub', () => {
+    expect(moduleFromPathname('/')).toBe('hub');
+    expect(moduleFromPathname('/stocks')).toBe('stocks');
+    expect(moduleFromPathname('/expenses/transactions/12')).toBe('expenses');
+    expect(moduleFromPathname('/settings')).toBe('hub');
+    expect(moduleFromPathname('')).toBe('hub');
+  });
+
+  it('says in which phase each module is built', () => {
+    expect(MODULE_PHASE).toEqual({
+      expenses: 'F4',
+      stocks: 'F5',
+      wealth: 'F6',
+      agenda: 'F7',
+      habits: 'F8',
+    });
   });
 });

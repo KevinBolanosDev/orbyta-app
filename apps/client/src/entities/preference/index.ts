@@ -19,3 +19,4 @@ export {
   setPreference,
   usePreferences,
 } from './model/preferences-store';
+export { useVisibleModules, visibleModules } from './model/visible-modules';

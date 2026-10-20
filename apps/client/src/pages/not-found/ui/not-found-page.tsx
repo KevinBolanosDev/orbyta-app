@@ -4,7 +4,10 @@ import SearchX from 'lucide-react-native/icons/search-x';
 import { useTranslation } from '@/shared/i18n';
 import { EmptyState, Screen } from '@/shared/ui';
 
-// TODO(F2): 404 dentro del layout de pantalla de design-system.md §6.1.
+/**
+ * 404 de la raíz: se muestra para cualquier URL que no existe, con su propia aurora porque queda
+ * fuera del shell (header y tab bar). Un módulo que falla muestra su ErrorBoundary dentro del shell.
+ */
 export function NotFoundPage() {
   const { t } = useTranslation();
   return (

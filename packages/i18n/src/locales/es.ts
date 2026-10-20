@@ -14,6 +14,27 @@ export const es = {
     habits: 'Hábitos y Metas',
   },
   nav: {
+    switcher: {
+      title: 'Módulos',
+      open: 'Cambiar de módulo. Ahora: {{module}}',
+      current: 'Actual',
+      manage: 'Ordenar y ocultar módulos',
+      rail: 'Módulos',
+      subtitles: {
+        hub: 'Resumen general',
+        expenses: 'Gastos del día a día',
+        stocks: 'Acciones y cripto',
+        wealth: 'Inversiones y deudas',
+        agenda: 'Fechas importantes',
+        habits: 'Hábitos y metas',
+      },
+    },
+    header: {
+      search: 'Buscar en la app',
+      profile: 'Abrir el perfil de {{name}}',
+    },
+    tabBar: 'Pestañas de {{module}}',
+    back: 'Volver',
     tabs: {
       expenses: {
         overview: 'Resumen',
@@ -100,32 +121,39 @@ export const es = {
     hide: 'Ocultar montos',
     show: 'Mostrar montos',
   },
+  profile: {
+    provisionalName: 'Mi cuenta',
+  },
+  comingSoon: {
+    title: 'Disponible pronto',
+    message: '{{feature}} llegará en {{phase}}.',
+    features: {
+      search: 'La búsqueda global',
+      profile: 'El perfil',
+      settings: 'La configuración',
+      moduleSettings: 'La configuración del módulo',
+      signIn: 'Iniciar sesión',
+      signUp: 'Crear cuenta',
+      recover: 'Recuperar contraseña',
+      reset: 'Elegir una contraseña nueva',
+    },
+  },
+  modulePlaceholder: {
+    title: '{{module}} · {{tab}}',
+    message: 'Esta pantalla se construye en {{phase}}.',
+  },
+  moduleError: {
+    title: 'Algo salió mal en {{module}}',
+    message: 'Puedes reintentar; el resto de la app sigue funcionando.',
+  },
+  hub: {
+    title: 'Inicio',
+    message: 'Tu resumen general se construye en la siguiente sub-fase.',
+  },
   notFound: {
     title: 'No encontramos esta página',
     message: 'La dirección no existe o cambió.',
     action: 'Ir al inicio',
-  },
-  wiring: {
-    today: 'Hoy: {{date}}',
-    openCatalog: 'Abrir el catálogo de UI',
-    api: {
-      title: 'Estado del backend',
-      checking: 'Consultando el API…',
-      online: 'API en línea · v{{version}}',
-      offline: 'API sin conexión',
-    },
-    preview: {
-      title: 'Vista previa del costo promedio',
-      positionQuantity: 'Cantidad actual',
-      positionAverageCost: 'Costo promedio actual',
-      buyQuantity: 'Cantidad a comprar',
-      buyPrice: 'Precio de compra',
-      buyFee: 'Comisión',
-      calculate: 'Calcular',
-      result: 'Nuevo costo promedio',
-      error: 'No se pudo calcular',
-      errorCode: 'Código: {{code}}',
-    },
   },
   catalog: {
     title: 'Catálogo de UI',

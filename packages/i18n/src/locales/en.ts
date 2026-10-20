@@ -15,6 +15,27 @@ export const en: TranslationResource = {
     habits: 'Habits & Goals',
   },
   nav: {
+    switcher: {
+      title: 'Modules',
+      open: 'Switch module. Current: {{module}}',
+      current: 'Current',
+      manage: 'Sort and hide modules',
+      rail: 'Modules',
+      subtitles: {
+        hub: 'General overview',
+        expenses: 'Everyday spending',
+        stocks: 'Stocks and crypto',
+        wealth: 'Investments and debts',
+        agenda: 'Important dates',
+        habits: 'Habits and goals',
+      },
+    },
+    header: {
+      search: 'Search the app',
+      profile: 'Open the profile of {{name}}',
+    },
+    tabBar: '{{module}} tabs',
+    back: 'Back',
     tabs: {
       expenses: {
         overview: 'Overview',
@@ -101,32 +122,39 @@ export const en: TranslationResource = {
     hide: 'Hide amounts',
     show: 'Show amounts',
   },
+  profile: {
+    provisionalName: 'My account',
+  },
+  comingSoon: {
+    title: 'Coming soon',
+    message: '{{feature}} arrives in {{phase}}.',
+    features: {
+      search: 'Global search',
+      profile: 'The profile',
+      settings: 'Settings',
+      moduleSettings: 'Module settings',
+      signIn: 'Sign in',
+      signUp: 'Create account',
+      recover: 'Password recovery',
+      reset: 'Choosing a new password',
+    },
+  },
+  modulePlaceholder: {
+    title: '{{module}} · {{tab}}',
+    message: 'This screen is built in {{phase}}.',
+  },
+  moduleError: {
+    title: 'Something went wrong in {{module}}',
+    message: 'You can try again; the rest of the app keeps working.',
+  },
+  hub: {
+    title: 'Home',
+    message: 'Your overview is built in the next sub-phase.',
+  },
   notFound: {
     title: "We couldn't find this page",
     message: "The address doesn't exist or has changed.",
     action: 'Go home',
-  },
-  wiring: {
-    today: 'Today: {{date}}',
-    openCatalog: 'Open the UI catalog',
-    api: {
-      title: 'Backend status',
-      checking: 'Checking the API…',
-      online: 'API online · v{{version}}',
-      offline: 'API offline',
-    },
-    preview: {
-      title: 'Average cost preview',
-      positionQuantity: 'Current quantity',
-      positionAverageCost: 'Current average cost',
-      buyQuantity: 'Buy quantity',
-      buyPrice: 'Buy price',
-      buyFee: 'Fee',
-      calculate: 'Calculate',
-      result: 'New average cost',
-      error: "Couldn't calculate",
-      errorCode: 'Code: {{code}}',
-    },
   },
   catalog: {
     title: 'UI catalog',

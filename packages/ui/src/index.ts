@@ -22,6 +22,7 @@ export {
   type LinearGradientToken,
   type SvgGradientVector,
 } from './lib/gradient';
+export { focusRing } from './lib/focus-ring';
 export { glassRendering, type GlassRendering } from './lib/glass';
 
 // Movimiento (F1.2, §4): hooks sobre Reanimated, preferencias de accesibilidad y háptica.

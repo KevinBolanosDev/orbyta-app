@@ -1,3 +1,5 @@
+import type { Href } from 'expo-router';
+import type { ParseKeys } from 'i18next';
 import type { LucideIcon } from 'lucide-react-native';
 import ArrowLeftRight from 'lucide-react-native/icons/arrow-left-right';
 import Briefcase from 'lucide-react-native/icons/briefcase';
@@ -55,6 +57,15 @@ export const MODULE_TABS = {
 } as const satisfies Record<ModuleId, readonly string[]>;
 
 export type ModuleTabId<Id extends ModuleId = ModuleId> = (typeof MODULE_TABS)[Id][number];
+
+/** Fase del plan en que se construyen las pantallas de cada módulo (las muestran los placeholders). */
+export const MODULE_PHASE = {
+  expenses: 'F4',
+  stocks: 'F5',
+  wealth: 'F6',
+  agenda: 'F7',
+  habits: 'F8',
+} as const satisfies Record<ModuleId, string>;
 
 /** Arma las pestañas de un módulo: la primera es la ruta raíz y las demás usan su id. */
 function tabs<Id extends ModuleId>(
@@ -123,13 +134,30 @@ export const MODULES: { readonly [Id in ModuleId]: ModuleDefinition<Id, ModuleTa
 /** Orden por defecto en el conmutador y el Hub; el usuario lo cambia en GLB-09 (F2.7). */
 export const DEFAULT_MODULE_ORDER: readonly ModuleId[] = MODULE_IDS;
 
-/** Ruta completa de una pestaña: `/expenses` o `/expenses/transactions`. */
-export function moduleTabHref(module: ModuleDefinition, tab: ModuleTab): string {
-  return tab.segment === '' ? module.route : `${module.route}/${tab.segment}`;
+/**
+ * Clave de i18n del nombre de una pestaña (`nav.tabs.<módulo>.<pestaña>`). El cast vive aquí, en un
+ * solo lugar: `modules.test.ts` revisa que cada pestaña del registro tenga su texto en es y en.
+ */
+export function tabLabelKey(module: ModuleId, tab: string): ParseKeys {
+  return `nav.tabs.${module}.${tab}` as ParseKeys;
+}
+
+/**
+ * Ruta completa de una pestaña: `/expenses` o `/expenses/transactions`. El cast a `Href` vive aquí:
+ * las rutas salen del registro (no de texto libre) y los tests de rutas comprueban que existan.
+ */
+export function moduleTabHref(module: ModuleDefinition, tab: ModuleTab): Href {
+  return (tab.segment === '' ? module.route : `${module.route}/${tab.segment}`) as Href;
 }
 
 export function isModuleId(value: unknown): value is ModuleId {
   return typeof value === 'string' && (MODULE_IDS as readonly string[]).includes(value);
+}
+
+/** Módulo al que pertenece una ruta (`/stocks/market` → `stocks`) o `hub` para el inicio y el resto. */
+export function moduleFromPathname(pathname: string): ModuleId | 'hub' {
+  const first = pathname.split('/').find((segment) => segment !== '');
+  return isModuleId(first) ? first : 'hub';
 }
 
 /**

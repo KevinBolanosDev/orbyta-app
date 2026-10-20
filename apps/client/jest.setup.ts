@@ -10,6 +10,8 @@
 //    hook real lanza). En las pruebas la pantalla siempre está enfocada.
 // 6. expo-localization: el dispositivo de las pruebas está en español de Colombia (es-CO, Bogotá),
 //    así los textos y formatos son siempre los mismos. Cada prueba puede cambiarlo con `mock…Once`.
+// 7. expo-network: el dispositivo de las pruebas tiene red; las pruebas del aviso sin conexión lo
+//    cambian con `jest.mocked(useNetworkState).mockReturnValue(…)`.
 import mockAsyncStorage from '@react-native-async-storage/async-storage/jest/async-storage-mock';
 import { setUpTests } from 'react-native-reanimated';
 import 'react-native-unistyles/mocks';
@@ -50,6 +52,10 @@ jest.mock('expo-localization', () => {
     useCalendars: () => [calendar],
   };
 });
+
+jest.mock('expo-network', () => ({
+  useNetworkState: jest.fn(() => ({ isConnected: true, isInternetReachable: true })),
+}));
 
 jest.mock('expo-router', () => ({
   ...jest.requireActual<Record<string, unknown>>('expo-router'),
