@@ -119,12 +119,13 @@ function SheetHeader({
     <View style={styles.header}>
       <View style={styles.title}>
         {title ? (
-          <Text variant="titleM" accessibilityRole="header">
+          <Text variant="titleL" accessibilityRole="header">
             {title}
           </Text>
         ) : null}
       </View>
-      <IconButton icon={X} variant="plain" accessibilityLabel={closeLabel} onPress={onClose} />
+      {/* Botón circular de vidrio, como en los wireframes (W02, GLB-12). */}
+      <IconButton icon={X} variant="glass" accessibilityLabel={closeLabel} onPress={onClose} />
     </View>
   );
 }

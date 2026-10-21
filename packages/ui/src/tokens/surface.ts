@@ -79,6 +79,14 @@ export interface GlassTheme extends Record<GlassLevel, GlassStyle> {
   solidFallback: string;
   /** Pico del reflejo holográfico (§3.2). */
   sheenPeak: string;
+  /**
+   * Vidrio opaco con degradado (de arriba hacia abajo) cuando no se puede desenfocar: hojas,
+   * diálogos y toasts en Android. Va encima de `solidFallback`.
+   */
+  tinted: {
+    angleDeg: number;
+    stops: readonly { color: string; offset: number }[];
+  };
 }
 
 export const glass: Readonly<Record<ColorScheme, GlassTheme>> = {
@@ -108,6 +116,14 @@ export const glass: Readonly<Record<ColorScheme, GlassTheme>> = {
     },
     solidFallback: 'rgba(14,20,38,0.92)',
     sheenPeak: 'rgba(255,255,255,0.10)',
+    tinted: {
+      angleDeg: 180,
+      stops: [
+        { color: 'rgba(36,46,92,0.95)', offset: 0 },
+        { color: 'rgba(20,26,54,0.96)', offset: 0.45 },
+        { color: 'rgba(10,14,30,0.98)', offset: 1 },
+      ],
+    },
   },
   light: {
     chrome: {
@@ -133,6 +149,14 @@ export const glass: Readonly<Record<ColorScheme, GlassTheme>> = {
     },
     solidFallback: 'rgba(255,255,255,0.94)',
     sheenPeak: 'rgba(255,255,255,0.70)',
+    tinted: {
+      angleDeg: 180,
+      stops: [
+        { color: 'rgba(255,255,255,0.97)', offset: 0 },
+        { color: 'rgba(242,246,255,0.97)', offset: 0.5 },
+        { color: 'rgba(228,235,252,0.98)', offset: 1 },
+      ],
+    },
   },
 };
 

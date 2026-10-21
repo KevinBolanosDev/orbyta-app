@@ -9,6 +9,7 @@ import { useReduceTransparency } from '../../motion/accessibility-preferences';
 import { settledOpacity } from '../../motion/motion-math';
 import type { SheenMode } from '../../motion/use-sheen';
 import { radius, type GlassLevel } from '../../tokens';
+import { GradientFill, type GradientFillProps } from '../gradient-fill/gradient-fill';
 import { HoloSheen } from '../holo-sheen/holo-sheen';
 
 import { HudCorners } from './hud-corners';
@@ -79,17 +80,38 @@ export function GlassSurface({
         />
       ) : null}
       {fade ? (
-        <FadingFill fade={fade} style={styles.fill(level, rendering === 'solid', cornerRadius)} />
+        <FadingFill fade={fade} style={styles.fill(level, isOpaque(rendering), cornerRadius)} />
       ) : (
-        <View
-          pointerEvents="none"
-          style={styles.fill(level, rendering === 'solid', cornerRadius)}
-        />
+        <View pointerEvents="none" style={styles.fill(level, isOpaque(rendering), cornerRadius)} />
       )}
+      {rendering === 'tinted' ? <TintedFill gradient={theme.glass.tinted} fade={fade} /> : null}
       {children}
       {hud ? <HudCorners /> : null}
       {holo ? <HoloSheen mode={holo} trigger={holoTrigger} /> : null}
     </View>
+  );
+}
+
+/** Sólido y teñido no dejan ver lo de atrás: usan el relleno de respaldo y no desenfocan. */
+function isOpaque(rendering: ReturnType<typeof glassRendering>): boolean {
+  return rendering === 'solid' || rendering === 'tinted';
+}
+
+/** Degradado del vidrio teñido; con `fade`, entra junto con el relleno. */
+function TintedFill({
+  gradient,
+  fade,
+}: {
+  gradient: GradientFillProps['gradient'];
+  fade: SharedValue<number> | undefined;
+}) {
+  const fadeStyle = useAnimatedStyle(() => ({
+    opacity: fade ? settledOpacity(fade.get()) : 1,
+  }));
+  return (
+    <Animated.View pointerEvents="none" style={[NativeStyleSheet.absoluteFill, fadeStyle]}>
+      <GradientFill gradient={gradient} />
+    </Animated.View>
   );
 }
 

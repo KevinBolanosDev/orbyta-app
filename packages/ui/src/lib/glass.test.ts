@@ -26,10 +26,10 @@ describe('glassRendering', () => {
     expect(glassRendering({ ...base, os: 'android', level: 'card' })).toBe('translucent');
   });
 
-  it('keeps Android overlays without a blur target legible with the solid fallback', () => {
-    expect(glassRendering({ ...base, os: 'android', hasBlurTarget: false })).toBe('solid');
+  it('keeps Android overlays without a blur target legible with the opaque tinted glass', () => {
+    expect(glassRendering({ ...base, os: 'android', hasBlurTarget: false })).toBe('tinted');
     expect(glassRendering({ ...base, os: 'android', level: 'sheet', hasBlurTarget: false })).toBe(
-      'solid',
+      'tinted',
     );
   });
 });
