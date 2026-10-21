@@ -12,6 +12,7 @@
 //    así los textos y formatos son siempre los mismos. Cada prueba puede cambiarlo con `mock…Once`.
 // 7. expo-network: el dispositivo de las pruebas tiene red; las pruebas del aviso sin conexión lo
 //    cambian con `jest.mocked(useNetworkState).mockReturnValue(…)`.
+// 8. expo-battery: sin ahorro de batería; las pruebas que lo necesitan cambian `useLowPowerMode`.
 import mockAsyncStorage from '@react-native-async-storage/async-storage/jest/async-storage-mock';
 import { setUpTests } from 'react-native-reanimated';
 import 'react-native-unistyles/mocks';
@@ -56,6 +57,8 @@ jest.mock('expo-localization', () => {
 jest.mock('expo-network', () => ({
   useNetworkState: jest.fn(() => ({ isConnected: true, isInternetReachable: true })),
 }));
+
+jest.mock('expo-battery', () => ({ useLowPowerMode: jest.fn(() => false) }));
 
 jest.mock('expo-router', () => ({
   ...jest.requireActual<Record<string, unknown>>('expo-router'),

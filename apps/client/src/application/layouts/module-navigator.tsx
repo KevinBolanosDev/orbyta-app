@@ -10,11 +10,12 @@ import {
   TAB_BAR_HEIGHT,
   TAB_BAR_MARGIN,
 } from '@/widgets/module-tab-bar';
+import { FAB_CLEARANCE } from '@/widgets/quick-action-menu';
 
 /**
  * Layout de un módulo: sus pestañas (plan §5) con la barra W03. Es la pastilla flotante abajo en
  * `compact` y `medium`, y una columna a la izquierda del contenido en `expanded`. Las pantallas
- * suman a su relleno inferior el espacio de la barra (ShellInsetsProvider). Cada ruta de
+ * suman a su relleno inferior el espacio de la barra y del FAB (ShellInsetsProvider). Cada ruta de
  * `src/app/(app)/(modules)/<módulo>/_layout.tsx` es solo `<ModuleNavigator moduleId="…" />`.
  */
 export function ModuleNavigator({ moduleId }: { moduleId: ModuleId }) {
@@ -23,7 +24,9 @@ export function ModuleNavigator({ moduleId }: { moduleId: ModuleId }) {
   const sidebar = useBreakpoint() === 'expanded';
 
   return (
-    <ShellInsetsProvider bottom={sidebar ? 0 : TAB_BAR_HEIGHT + TAB_BAR_MARGIN}>
+    <ShellInsetsProvider
+      bottom={sidebar ? FAB_CLEARANCE : TAB_BAR_HEIGHT + TAB_BAR_MARGIN + FAB_CLEARANCE}
+    >
       <Tabs options={{ backBehavior: 'initialRoute' }} style={styles.tabs(sidebar)}>
         {/* Los TabTrigger deben ser hijos directos de TabList (los lee así Expo Router) y su nombre
             debe ser único entre el navegador padre y este (por eso lleva el prefijo del módulo). */}

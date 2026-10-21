@@ -34,6 +34,19 @@ export const es = {
       profile: 'Abrir el perfil de {{name}}',
     },
     tabBar: 'Pestañas de {{module}}',
+    quickActions: {
+      open: 'Acciones rápidas',
+      close: 'Cerrar acciones rápidas',
+      comingSoon: '{{action}}: llega en {{phase}}.',
+      actions: {
+        expense: 'Registrar gasto',
+        scan: 'Escanear factura',
+        trade: 'Registrar operación',
+        valuation: 'Registrar valuación',
+        event: 'Nuevo evento',
+        habit: 'Marcar hábito',
+      },
+    },
     back: 'Volver',
     tabs: {
       expenses: {
@@ -147,8 +160,25 @@ export const es = {
     message: 'Puedes reintentar; el resto de la app sigue funcionando.',
   },
   hub: {
-    title: 'Inicio',
-    message: 'Tu resumen general se construye en la siguiente sub-fase.',
+    greeting: 'Hola, {{name}}',
+    greetingNoName: 'Hola',
+    level: 'Nivel {{level}}',
+    streak: {
+      unit: 'días',
+      label: 'Racha de {{count}} días',
+    },
+    netWorth: {
+      title: 'Patrimonio neto',
+      empty: 'Registra tus activos y deudas en Patrimonio para ver tu patrimonio neto aquí.',
+      action: 'Ir a Patrimonio',
+    },
+    today: {
+      title: 'Hoy',
+      progress: '{{done}} de {{total}} hábitos',
+      empty: 'Tus eventos y hábitos de hoy aparecen aquí.',
+    },
+    modules: 'Tus módulos',
+    openModule: 'Abrir {{module}}',
   },
   notFound: {
     title: 'No encontramos esta página',

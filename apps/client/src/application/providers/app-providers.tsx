@@ -8,6 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useAmountsHidden, usePreferences } from '@/entities/preference';
 import { I18nProvider, useTranslation } from '@/shared/i18n';
+import { useLowPowerMode } from '@/shared/lib';
 import {
   AccessibilityPreferencesProvider,
   AmountPrivacyProvider,
@@ -28,17 +29,20 @@ const GestureRoot = Platform.OS === 'web' ? Fragment : GestureHandlerRootView;
 
 /**
  * Preferencias que se pasan a @repo/ui por contexto: "reducir movimiento" y "reducir transparencia"
- * (apagadas siguen al sistema), el modo privado de la sesión y los toasts de toda la app.
+ * (apagadas siguen al sistema), el modo privado de la sesión y los toasts de toda la app. Con el
+ * ahorro de batería del sistema también se reduce el movimiento: los bucles (aurora, órbita del
+ * logo, reflejos) se quedan quietos (design-system.md §4, M09 y M20).
  */
 function PreferenceProviders({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const reduceMotion = usePreferences((preferences) => preferences.reduceMotion);
+  const lowPower = useLowPowerMode();
   const reduceTransparency = usePreferences((preferences) => preferences.reduceTransparency);
   const amountsHidden = useAmountsHidden();
 
   return (
     <AccessibilityPreferencesProvider
-      reduceMotion={reduceMotion ? true : undefined}
+      reduceMotion={reduceMotion || lowPower ? true : undefined}
       reduceTransparency={reduceTransparency ? true : undefined}
     >
       <AmountPrivacyProvider hidden={amountsHidden} hiddenLabel={t('amount.hidden')}>

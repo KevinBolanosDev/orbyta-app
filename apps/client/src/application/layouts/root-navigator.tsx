@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 
-import { useIsSignedIn } from '../session/use-session';
+import { useIsSignedIn } from '@/entities/session';
 
 import { NavigationTheme } from './navigation-theme';
 

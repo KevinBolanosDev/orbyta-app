@@ -35,6 +35,19 @@ export const en: TranslationResource = {
       profile: 'Open the profile of {{name}}',
     },
     tabBar: '{{module}} tabs',
+    quickActions: {
+      open: 'Quick actions',
+      close: 'Close quick actions',
+      comingSoon: '{{action}}: arrives in {{phase}}.',
+      actions: {
+        expense: 'Log expense',
+        scan: 'Scan receipt',
+        trade: 'Log trade',
+        valuation: 'Log valuation',
+        event: 'New event',
+        habit: 'Check off habit',
+      },
+    },
     back: 'Back',
     tabs: {
       expenses: {
@@ -148,8 +161,25 @@ export const en: TranslationResource = {
     message: 'You can try again; the rest of the app keeps working.',
   },
   hub: {
-    title: 'Home',
-    message: 'Your overview is built in the next sub-phase.',
+    greeting: 'Hi, {{name}}',
+    greetingNoName: 'Hi',
+    level: 'Level {{level}}',
+    streak: {
+      unit: 'days',
+      label: '{{count}}-day streak',
+    },
+    netWorth: {
+      title: 'Net worth',
+      empty: 'Add your assets and debts in Wealth to see your net worth here.',
+      action: 'Go to Wealth',
+    },
+    today: {
+      title: 'Today',
+      progress: '{{done}} of {{total}} habits',
+      empty: "Today's events and habits show up here.",
+    },
+    modules: 'Your modules',
+    openModule: 'Open {{module}}',
   },
   notFound: {
     title: "We couldn't find this page",

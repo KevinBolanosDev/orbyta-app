@@ -1,24 +1,34 @@
 import { router, usePathname } from 'expo-router';
-import { TabList, TabSlot, TabTrigger, Tabs, useTabTrigger } from 'expo-router/ui';
+import { TabList, TabSlot, TabTrigger, Tabs } from 'expo-router/ui';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { StyleSheet } from 'react-native-unistyles';
+import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { useVisibleModules } from '@/entities/preference';
-import { MODULE_IDS, MODULES, moduleFromPathname, type ModuleId } from '@/shared/config';
+import { useCurrentUser } from '@/entities/session';
+import {
+  MODULE_IDS,
+  MODULE_PHASE,
+  MODULES,
+  moduleFromPathname,
+  quickActionsFor,
+  type ModuleId,
+  type QuickAction,
+} from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
-import { useIsOnline } from '@/shared/lib';
-import { OfflineBanner, useBreakpoint } from '@/shared/ui';
+import { useIsOnline, useSwitchModule } from '@/shared/lib';
+import { OfflineBanner, ShellInsetsProvider, useBreakpoint, useToast } from '@/shared/ui';
 import { AppHeader } from '@/widgets/app-header';
 import { ModuleRail, ModuleSwitcherSheet } from '@/widgets/module-switcher';
-
-import { useCurrentUser } from '../session/use-session';
+import { TAB_BAR_HEIGHT, TAB_BAR_MARGIN } from '@/widgets/module-tab-bar';
+import { FAB_CLEARANCE, QuickActionMenu } from '@/widgets/quick-action-menu';
 
 /**
  * Navegador de los destinos principales (Hub y los cinco módulos): pestañas sin barra propia de
  * Expo Router, así cada módulo se queda montado con su estado (pestaña y scroll) al cambiar de
  * módulo y volver (ADR 0022). Lo que se ve para cambiar es el conmutador W02: la hoja en `compact`,
- * el riel desde `medium`. Alrededor van el header W01 y el aviso global sin conexión.
+ * el riel desde `medium`. Alrededor van el header W01, el aviso global sin conexión y el FAB con su
+ * menú de acciones rápidas (W04).
  *
  * Todos los módulos tienen su pestaña aunque estén ocultos: ocultarlos (F2.7) solo los quita del
  * conmutador, el Hub y el menú rápido, no de las rutas.
@@ -45,20 +55,38 @@ export function ModulesNavigator() {
  */
 function ModulesShell() {
   const { t } = useTranslation();
+  const { rt } = useUnistyles();
+  const toast = useToast();
   const breakpoint = useBreakpoint();
   const pathname = usePathname();
   const current = moduleFromPathname(pathname);
   const modules = useVisibleModules();
   const user = useCurrentUser();
   const online = useIsOnline();
-  const { switchTab } = useTabTrigger({ name: 'index' });
+  const switchModule = useSwitchModule();
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const compact = breakpoint === 'compact';
 
   const select = (id: ModuleId | 'hub') => {
     setSheetOpen(false);
-    switchTab(id === 'hub' ? 'index' : id, { resetOnFocus: false });
+    switchModule(id);
+  };
+
+  // El FAB va sobre la tab bar flotante de los módulos (§6.1); en el Hub y con la columna lateral
+  // (`expanded`) no hay barra abajo. El mock de Unistyles en Jest no trae `insets`.
+  const safeBottom = (rt.insets as { bottom?: number } | undefined)?.bottom ?? 0;
+  const hasTabBar = current !== 'hub' && breakpoint !== 'expanded';
+  const fabBottom = safeBottom + (hasTabBar ? TAB_BAR_HEIGHT + TAB_BAR_MARGIN : 0);
+
+  // Las pantallas de cada acción llegan con su módulo (F4–F8); mientras tanto, un aviso.
+  const runAction = (action: QuickAction) => {
+    toast.show({
+      message: t('nav.quickActions.comingSoon', {
+        action: t(`nav.quickActions.actions.${action.id}`),
+        phase: MODULE_PHASE[action.moduleId],
+      }),
+    });
   };
 
   return (
@@ -74,7 +102,7 @@ function ModulesShell() {
       <View style={styles.column}>
         <AppHeader
           current={current}
-          userName={user.name}
+          userName={user.name ?? t('profile.provisionalName')}
           {...(compact
             ? {
                 onOpenSwitcher: () => {
@@ -84,8 +112,16 @@ function ModulesShell() {
             : {})}
         />
         <OfflineBanner visible={!online} message={t('sync.offline')} />
-        <TabSlot style={styles.content} />
+        {/* En el Hub el final del scroll deja libre el FAB; cada módulo suma además su tab bar. */}
+        <ShellInsetsProvider bottom={FAB_CLEARANCE}>
+          <TabSlot style={styles.content} />
+        </ShellInsetsProvider>
       </View>
+      <QuickActionMenu
+        actions={quickActionsFor(current, modules)}
+        bottom={fabBottom}
+        onAction={runAction}
+      />
       <ModuleSwitcherSheet
         visible={compact && sheetOpen}
         onClose={() => {

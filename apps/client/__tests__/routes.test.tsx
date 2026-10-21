@@ -2,15 +2,15 @@ import { act, fireEvent } from '@testing-library/react-native';
 import { useNetworkState } from 'expo-network';
 import { renderRouter, screen } from 'expo-router/testing-library';
 
-import { useIsSignedIn } from '../src/application/session/use-session';
 import { setAmountsHidden } from '../src/entities/preference';
+import { useIsSignedIn } from '../src/entities/session';
 import { MODULE_IDS, MODULE_TABS } from '../src/shared/config';
 import { useBreakpoint } from '../src/shared/ui/use-breakpoint';
 
 // La sesión provisional (F2.2) siempre está iniciada; las pruebas del guard la cambian. El
 // breakpoint de Jest es `compact`; las pruebas de tablet y escritorio lo cambian.
-jest.mock('../src/application/session/use-session', () => ({
-  ...jest.requireActual<Record<string, unknown>>('../src/application/session/use-session'),
+jest.mock('../src/entities/session', () => ({
+  ...jest.requireActual<Record<string, unknown>>('../src/entities/session'),
   useIsSignedIn: jest.fn(() => true),
 }));
 jest.mock('../src/shared/ui/use-breakpoint', () => ({ useBreakpoint: jest.fn(() => 'compact') }));
@@ -53,8 +53,7 @@ const TAB_NAMES: Record<string, Record<string, string>> = {
   habits: { today: 'Hoy', list: 'Hábitos', goals: 'Metas', tasks: 'Tareas' },
 };
 
-const hubTitle = () =>
-  screen.findByText('Tu resumen general se construye en la siguiente sub-fase.');
+const hubTitle = () => screen.findByText('Patrimonio neto');
 
 describe('routes', () => {
   afterEach(async () => {
@@ -278,6 +277,63 @@ describe('routes', () => {
       }
       await fireEvent.press(screen.getByRole('tab', { name: 'Próximos' }));
       expect(await screen.findByText('Agenda · Próximos')).toBeOnTheScreen();
+    });
+  });
+
+  describe('hub', () => {
+    it('opens each module from its card, keeping the module state', async () => {
+      await render('/expenses/budgets');
+      expect(await screen.findByText('Gastos · Presupuestos')).toBeOnTheScreen();
+      await fireEvent.press(await screen.findByRole('button', { name: /Cambiar de módulo/ }));
+      await fireEvent.press(screen.getByRole('button', { name: /^Inicio\./ }));
+      await fireEvent.press(await screen.findByRole('button', { name: 'Abrir Gastos' }));
+      expect(await screen.findByText('Gastos · Presupuestos')).toBeOnTheScreen();
+    });
+
+    it('opens wealth from the net worth card', async () => {
+      await render();
+      await fireEvent.press(await screen.findByRole('button', { name: 'Ir a Patrimonio' }));
+      expect(await screen.findByText('Patrimonio · Resumen')).toBeOnTheScreen();
+    });
+
+    // Plan §5: cualquier destino frecuente en 3 toques o menos desde el Hub.
+    it.each(MODULE_IDS)('reaches every tab of %s in at most three taps', async (moduleId) => {
+      await render();
+      const tabs = MODULE_TABS[moduleId];
+      const last = tabs[tabs.length - 1] ?? tabs[0];
+      // 1: tarjeta del módulo · 2: pestaña.
+      await fireEvent.press(
+        await screen.findByRole('button', { name: `Abrir ${MODULE_NAMES[moduleId]}` }),
+      );
+      await fireEvent.press(await screen.findByRole('tab', { name: TAB_NAMES[moduleId]?.[last] }));
+      expect(
+        await screen.findByText(`${MODULE_NAMES[moduleId]} · ${TAB_NAMES[moduleId]?.[last]}`),
+      ).toBeOnTheScreen();
+    });
+  });
+
+  describe('quick actions', () => {
+    it('opens the menu with the module actions first and shows a coming-soon notice', async () => {
+      await render('/stocks');
+      await fireEvent.press(await screen.findByRole('button', { name: 'Acciones rápidas' }));
+      const items = screen
+        .getAllByRole('menuitem')
+        .map((item) => String((item.props as { accessibilityLabel?: string }).accessibilityLabel));
+      // Se pintan de abajo hacia arriba: la primera del arreglo es la última del DOM.
+      expect(items.reverse()[0]).toBe('Registrar operación');
+      await fireEvent.press(screen.getByRole('menuitem', { name: 'Registrar operación' }));
+      expect(await screen.findByText('Registrar operación: llega en F5.')).toBeOnTheScreen();
+      expect(screen.queryByRole('menuitem')).not.toBeOnTheScreen();
+    });
+
+    it('closes the menu from the backdrop', async () => {
+      await render();
+      await fireEvent.press(await screen.findByRole('button', { name: 'Acciones rápidas' }));
+      expect(screen.getAllByRole('menuitem').length).toBe(6);
+      await fireEvent.press(
+        screen.getAllByRole('button', { name: 'Cerrar acciones rápidas' })[0] as never,
+      );
+      expect(screen.queryByRole('menuitem')).not.toBeOnTheScreen();
     });
   });
 });
