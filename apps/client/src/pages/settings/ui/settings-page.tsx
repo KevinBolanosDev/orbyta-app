@@ -11,9 +11,10 @@ import ShieldCheck from 'lucide-react-native/icons/shield-check';
 import { View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
-import { setPreference, usePreferences } from '@/entities/preference';
+import { usePreferences } from '@/entities/preference';
 import { useCurrentUser } from '@/entities/session';
-import { appVersion, type ModuleId } from '@/shared/config';
+import { setModuleOrder, setModuleVisible, SortableModuleList } from '@/features/module-settings';
+import { appVersion } from '@/shared/config';
 import { useLanguage, useTranslation } from '@/shared/i18n';
 import {
   Badge,
@@ -26,6 +27,9 @@ import {
 } from '@/shared/ui';
 import { ScreenHeader } from '@/widgets/screen-header';
 
+/** Alto de cada fila de módulo: la lista ordenable ubica las filas por posición (GL07). */
+const MODULE_ROW_HEIGHT = 64;
+
 const open = (href: Href) => () => {
   router.push(href);
 };
@@ -33,9 +37,9 @@ const open = (href: Href) => () => {
 /**
  * GLB-09 · Configuración: el centro global. Arriba la fila del perfil con el nivel; GENERAL con el
  * valor actual de cada opción (Apariencia, Idioma y región, Seguridad llegan en F2.8; Notificaciones
- * en F7; Datos en F3); MÓDULOS con su interruptor de mostrar u ocultar y la flecha a su
- * configuración (GLB-17, F2.7); y "Acerca de" con la versión y los textos legales. El asa para
- * reordenar los módulos llega en F2.7 (GL07).
+ * en F7; Datos en F3); MÓDULOS con el asa para reordenarlos (GL07), su interruptor de mostrar u
+ * ocultar y la flecha a su configuración (GLB-17); y "Acerca de" con la versión y los textos
+ * legales.
  */
 export function SettingsPage() {
   const { t } = useTranslation();
@@ -49,13 +53,6 @@ export function SettingsPage() {
   const hidden = usePreferences((preferences) => preferences.hiddenModules);
   // TODO(F9): nivel real del módulo de gamificación, como en el Hub y el perfil.
   const level = 1;
-
-  const toggleModule = (id: ModuleId, visible: boolean) => {
-    setPreference(
-      'hiddenModules',
-      visible ? hidden.filter((item) => item !== id) : [...hidden, id],
-    );
-  };
 
   return (
     <View style={styles.page}>
@@ -106,27 +103,32 @@ export function SettingsPage() {
         </SettingsSection>
 
         <SettingsSection title={t('settings.modules')}>
-          {order.map((id) => {
-            const name = t(`modules.${id}`);
-            return (
-              <SettingsRow
-                key={id}
-                leading={<ModuleGlyph id={id} size={32} />}
-                title={name}
-                switch={{
-                  value: !hidden.includes(id),
-                  onValueChange: (visible) => {
-                    toggleModule(id, visible);
-                  },
-                }}
-                chevronLabel={t('settings.moduleSettings', { module: name })}
-                onPress={open({
-                  pathname: '/settings/modules/[moduleId]',
-                  params: { moduleId: id },
-                })}
-              />
-            );
-          })}
+          <SortableModuleList
+            order={order}
+            onReorder={setModuleOrder}
+            rowHeight={MODULE_ROW_HEIGHT}
+            renderRow={(id, handle) => {
+              const name = t(`modules.${id}`);
+              return (
+                <SettingsRow
+                  dragHandle={handle}
+                  leading={<ModuleGlyph id={id} size={32} />}
+                  title={name}
+                  switch={{
+                    value: !hidden.includes(id),
+                    onValueChange: (visible) => {
+                      setModuleVisible(id, visible);
+                    },
+                  }}
+                  chevronLabel={t('settings.moduleSettings', { module: name })}
+                  onPress={open({
+                    pathname: '/settings/modules/[moduleId]',
+                    params: { moduleId: id },
+                  })}
+                />
+              );
+            }}
+          />
         </SettingsSection>
 
         <SettingsSection title={t('settings.about')}>

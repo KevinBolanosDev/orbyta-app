@@ -1,10 +1,10 @@
-import { router, usePathname } from 'expo-router';
+import { router, useIsFocused, usePathname } from 'expo-router';
 import { TabList, TabSlot, TabTrigger, Tabs } from 'expo-router/ui';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet as NativeStyleSheet, View } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
-import { useVisibleModules } from '@/entities/preference';
+import { usePreferences, useVisibleModules } from '@/entities/preference';
 import { useCurrentUser } from '@/entities/session';
 import {
   MODULE_IDS,
@@ -31,7 +31,8 @@ import { FAB_CLEARANCE, QuickActionMenu } from '@/widgets/quick-action-menu';
  * menú de acciones rápidas (W04).
  *
  * Todos los módulos tienen su pestaña aunque estén ocultos: ocultarlos (F2.7) solo los quita del
- * conmutador, el Hub y el menú rápido, no de las rutas.
+ * conmutador, el riel, el Hub y el menú rápido. Si se llega a uno oculto (un enlace, o se ocultó
+ * estando en él), se vuelve al Hub con un aviso.
  */
 export function ModulesNavigator() {
   return (
@@ -65,6 +66,19 @@ function ModulesShell() {
   const online = useIsOnline();
   const switchModule = useSwitchModule();
   const [sheetOpen, setSheetOpen] = useState(false);
+  const focused = useIsFocused();
+  const hiddenModules = usePreferences((preferences) => preferences.hiddenModules);
+  const currentHidden = current !== 'hub' && hiddenModules.includes(current);
+
+  // Solo con la pantalla al frente: si se oculta el módulo desde Configuración, el salto se ve al
+  // volver, con su aviso.
+  useEffect(() => {
+    if (!focused || current === 'hub' || !currentHidden) return;
+    switchModule('hub');
+    toast.show({
+      message: t('moduleSettings.hiddenRedirect', { module: t(`modules.${current}`) }),
+    });
+  }, [focused, current, currentHidden, switchModule, toast, t]);
 
   const compact = breakpoint === 'compact';
 

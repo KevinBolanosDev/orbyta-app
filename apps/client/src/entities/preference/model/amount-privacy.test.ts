@@ -3,8 +3,11 @@ import { act, renderHook } from '@testing-library/react-native';
 import { setAmountsHidden, toggleAmountsHidden, useAmountsHidden } from './amount-privacy';
 
 describe('amount privacy (session)', () => {
-  afterEach(() => {
-    setAmountsHidden(false);
+  afterEach(async () => {
+    // El hook de la prueba sigue montado: el cambio va dentro de act.
+    await act(() => {
+      setAmountsHidden(false);
+    });
   });
 
   it('starts visible and toggles', async () => {

@@ -9,7 +9,6 @@ import { goBackOrHome, ScreenHeader } from '@/widgets/screen-header';
 /** Funciones que todavía no existen y la fase en que llegan (plan §13). */
 export const COMING_SOON_PHASE = {
   search: 'F9',
-  moduleSettings: 'F2.7',
   appearance: 'F2.8',
   language: 'F2.8',
   security: 'F2.8',

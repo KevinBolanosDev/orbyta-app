@@ -116,6 +116,10 @@ const TAB_NAMES: Record<string, Record<string, string>> = {
 
 const hubTitle = () => screen.findByText('Patrimonio neto');
 
+/** Atrás de la pantalla de arriba (las de abajo de la pila siguen montadas con el suyo). */
+const goBack = () =>
+  fireEvent.press(screen.getAllByRole('button', { name: 'Volver' }).at(-1) as never);
+
 describe('routes', () => {
   afterEach(async () => {
     await act(() => {
@@ -283,7 +287,6 @@ describe('routes', () => {
     it.each([
       ['/settings/appearance', 'La apariencia llegará en F2.8.'],
       ['/settings/data', 'La gestión de tus datos llegará en F3.'],
-      ['/settings/modules/stocks', 'La configuración del módulo llegará en F2.7.'],
       ['/search', 'La búsqueda global llegará en F9.'],
     ])('%s shows "Disponible pronto"', async (url, message) => {
       await render(url);
@@ -672,11 +675,13 @@ describe('routes', () => {
       expect(screen.getByRole('switch', { name: 'Agenda' })).not.toBeChecked();
 
       await fireEvent.press(screen.getByRole('button', { name: 'Configurar Agenda' }));
-      expect(
-        await screen.findByText('La configuración del módulo llegará en F2.7.'),
-      ).toBeOnTheScreen();
+      expect(await screen.findByText('/settings/modules/agenda')).toBeOnTheScreen();
+      expect(screen.getByRole('switch', { name: 'Mostrar módulo' })).not.toBeChecked();
 
-      await render('/');
+      // Atrás vuelve a Configuración y, como se abrió por enlace (sin historial), luego al Hub.
+      await goBack();
+      expect(await screen.findByRole('header', { name: 'Configuración' })).toBeOnTheScreen();
+      await goBack();
       expect(await hubTitle()).toBeOnTheScreen();
       expect(screen.queryByRole('button', { name: 'Abrir Agenda' })).not.toBeOnTheScreen();
       expect(screen.getByRole('button', { name: 'Abrir Bolsa' })).toBeOnTheScreen();
@@ -690,6 +695,85 @@ describe('routes', () => {
           'El texto legal se publica antes de abrir la app a otras personas.',
         ),
       ).toBeOnTheScreen();
+    });
+  });
+
+  describe('module settings', () => {
+    afterEach(async () => {
+      await act(() => {
+        setPreference('hiddenModules', []);
+        setPreference('moduleOrder', ['expenses', 'stocks', 'wealth', 'agenda', 'habits']);
+      });
+    });
+
+    /** Nombres de las tarjetas de módulo del Hub, en orden. */
+    const hubCards = () =>
+      screen
+        .getAllByRole('button', {
+          name: /^Abrir (Gastos|Bolsa|Patrimonio|Agenda|Hábitos y Metas)$/,
+        })
+        .map((card) => String((card.props as { accessibilityLabel?: string }).accessibilityLabel));
+
+    it('shows the module, its route and its position, and moves it from the list', async () => {
+      await render('/settings/modules/wealth');
+      expect(await screen.findByText('/settings/modules/wealth')).toBeOnTheScreen();
+      expect(screen.getByRole('switch', { name: 'Mostrar módulo' })).toBeChecked();
+      expect(screen.getByText('Las opciones de Patrimonio llegan en F6.')).toBeOnTheScreen();
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Posición en el Hub, 3 de 5' }));
+      await fireEvent.press(await screen.findByRole('radio', { name: 'Posición 1' }));
+      expect(
+        await screen.findByRole('button', { name: 'Posición en el Hub, 1 de 5' }),
+      ).toBeOnTheScreen();
+
+      // Sin historial (se abrió por enlace), Atrás lleva al Hub.
+      await goBack();
+      expect(await hubTitle()).toBeOnTheScreen();
+      expect(hubCards()[0]).toBe('Abrir Patrimonio');
+    });
+
+    it('reorders with the move up and move down actions of the handle', async () => {
+      await render('/settings');
+      const handle = await screen.findByLabelText('Mover Hábitos y Metas');
+      await act(async () => {
+        await fireEvent(handle, 'accessibilityAction', { nativeEvent: { actionName: 'moveUp' } });
+      });
+      await act(async () => {
+        await fireEvent(screen.getByLabelText('Mover Gastos'), 'accessibilityAction', {
+          nativeEvent: { actionName: 'increment' },
+        });
+      });
+      expect(getPreferences().moduleOrder).toEqual([
+        'stocks',
+        'expenses',
+        'wealth',
+        'habits',
+        'agenda',
+      ]);
+      // En el borde no se mueve más.
+      await act(async () => {
+        await fireEvent(screen.getByLabelText('Mover Bolsa'), 'accessibilityAction', {
+          nativeEvent: { actionName: 'decrement' },
+        });
+      });
+      expect(getPreferences().moduleOrder[0]).toBe('stocks');
+    });
+
+    it('sends a link to a hidden module back to the hub with a notice', async () => {
+      await act(() => {
+        setPreference('hiddenModules', ['stocks']);
+      });
+      await render('/stocks/market');
+      expect(
+        await screen.findByText('Bolsa está oculto. Lo puedes mostrar en Configuración.'),
+      ).toBeOnTheScreen();
+      expect(await hubTitle()).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'Abrir Bolsa' })).not.toBeOnTheScreen();
+    });
+
+    it('shows the not-found page for an unknown module', async () => {
+      await render('/settings/modules/crypto');
+      expect(await screen.findByText('No encontramos esta página')).toBeOnTheScreen();
     });
   });
 
