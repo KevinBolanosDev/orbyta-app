@@ -58,6 +58,11 @@ export function HubPage() {
   );
 }
 
+/** "Valentina Ríos" → "Valentina": el saludo usa solo el primer nombre (GLB-07). */
+function firstName(name: string): string {
+  return name.trim().split(/\s+/)[0] ?? name;
+}
+
 function Greeting() {
   const { t } = useTranslation();
   const language = useLanguage();
@@ -80,7 +85,7 @@ function Greeting() {
           {formatHubDate(now, language, timeZone)}
         </Text>
         <Text variant="titleL" accessibilityRole="header" numberOfLines={1}>
-          {user.name ? t('hub.greeting', { name: user.name }) : t('hub.greetingNoName')}
+          {user?.name ? t('hub.greeting', { name: firstName(user.name) }) : t('hub.greetingNoName')}
         </Text>
       </View>
       {showGamification ? (

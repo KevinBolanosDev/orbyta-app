@@ -7,6 +7,8 @@
 export * from '@repo/ui';
 
 export { AppBackground, useBlurTarget } from './app-background';
+export { FormCard, FormTitle, IconTile } from './auth-visuals';
+export { FormScreen } from './form-screen';
 export { ModuleGlyph } from './module-glyph';
 export { Screen } from './primitives';
 export { ScreenScroll, ShellInsetsProvider, useShellInsets } from './screen-scroll';

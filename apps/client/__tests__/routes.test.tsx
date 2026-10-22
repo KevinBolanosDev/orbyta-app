@@ -1,19 +1,43 @@
 import { act, fireEvent } from '@testing-library/react-native';
 import { useNetworkState } from 'expo-network';
 import { renderRouter, screen } from 'expo-router/testing-library';
+import * as SecureStore from 'expo-secure-store';
 
 import { setAmountsHidden } from '../src/entities/preference';
-import { useIsSignedIn } from '../src/entities/session';
+import {
+  createLocalAuthRepository,
+  setAuthRepository,
+  signOut,
+  signUp,
+  useSessionStore,
+} from '../src/entities/session';
 import { MODULE_IDS, MODULE_TABS } from '../src/shared/config';
+import { secureStorage } from '../src/shared/lib';
 import { useBreakpoint } from '../src/shared/ui/use-breakpoint';
 
-// La sesión provisional (F2.2) siempre está iniciada; las pruebas del guard la cambian. El
-// breakpoint de Jest es `compact`; las pruebas de tablet y escritorio lo cambian.
-jest.mock('../src/entities/session', () => ({
-  ...jest.requireActual<Record<string, unknown>>('../src/entities/session'),
-  useIsSignedIn: jest.fn(() => true),
-}));
+// El breakpoint de Jest es `compact`; las pruebas de tablet y escritorio lo cambian.
 jest.mock('../src/shared/ui/use-breakpoint', () => ({ useBreakpoint: jest.fn(() => 'compact') }));
+
+// Sesión real con el adaptador local sobre el secure-store en memoria (jest.setup.ts). Cada prueba
+// arranca con una cuenta y la sesión iniciada; las del acceso la cierran antes de pintar. La app la
+// restaura al arrancar (useAppReady).
+setAuthRepository(createLocalAuthRepository({ storage: secureStorage }));
+
+const ACCOUNT = { name: 'Valentina Ríos', email: 'valentina@correo.co', password: 'Cafe2026!' };
+
+const resetSecureStore = (SecureStore as unknown as { __resetSecureStore: () => void })
+  .__resetSecureStore;
+
+beforeEach(async () => {
+  resetSecureStore();
+  await signUp(ACCOUNT);
+});
+
+/** Cierra la sesión antes de pintar (la cuenta sigue guardada). */
+async function signedOut() {
+  await signOut();
+  useSessionStore.setState({ status: 'restoring', user: null });
+}
 
 // Las pruebas de rutas viven fuera de src/app: todo archivo ahí debe ser una ruta (doc de Expo Router).
 // Recorren el árbol real de rutas (src/app), no un mapa a mano, así prueban también el guard, los
@@ -166,7 +190,7 @@ describe('routes', () => {
     it('opens the profile from the avatar and goes back', async () => {
       await render();
       await fireEvent.press(await screen.findByRole('button', { name: /Abrir el perfil de/ }));
-      expect(await screen.findByText('El perfil llegará en F2.6.')).toBeOnTheScreen();
+      expect(await screen.findByText('valentina@correo.co')).toBeOnTheScreen();
       await fireEvent.press(screen.getAllByRole('button', { name: 'Volver' })[0] as never);
       expect(await hubTitle()).toBeOnTheScreen();
     });
@@ -220,7 +244,6 @@ describe('routes', () => {
 
   describe('placeholders for later phases', () => {
     it.each([
-      ['/profile', 'El perfil llegará en F2.6.'],
       ['/settings', 'La configuración llegará en F2.6.'],
       ['/search', 'La búsqueda global llegará en F9.'],
     ])('%s shows "Disponible pronto"', async (url, message) => {
@@ -230,26 +253,100 @@ describe('routes', () => {
   });
 
   describe('session guard', () => {
-    afterEach(() => {
-      jest.mocked(useIsSignedIn).mockReturnValue(true);
-    });
-
-    it('shows the sign-in screen without a session', async () => {
-      jest.mocked(useIsSignedIn).mockReturnValue(false);
-      await render('/sign-in');
-      expect(await screen.findByText('Iniciar sesión llegará en F2.4.')).toBeOnTheScreen();
-      expect(screen.queryByRole('button', { name: /Cambiar de módulo/ })).not.toBeOnTheScreen();
-    });
-
-    it('does not show the modules without a session', async () => {
-      jest.mocked(useIsSignedIn).mockReturnValue(false);
+    it('shows the sign-in screen without a session and keeps the modules out of reach', async () => {
+      await signedOut();
       await render('/stocks');
+      expect(await screen.findByRole('header', { name: 'Inicia sesión' })).toBeOnTheScreen();
       expect(screen.queryByText('Bolsa · Portafolio')).not.toBeOnTheScreen();
     });
 
     it('keeps the sign-in screens out of reach with a session', async () => {
       await render('/sign-in');
-      expect(screen.queryByText('Iniciar sesión llegará en F2.4.')).not.toBeOnTheScreen();
+      expect(await hubTitle()).toBeOnTheScreen();
+      expect(screen.queryByRole('header', { name: 'Inicia sesión' })).not.toBeOnTheScreen();
+    });
+
+    it('greets the signed-in user by first name', async () => {
+      await render();
+      expect(await screen.findByRole('header', { name: 'Hola, Valentina' })).toBeOnTheScreen();
+    });
+  });
+
+  describe('auth flows', () => {
+    it('signs in with the saved account and lands on the hub', async () => {
+      await signedOut();
+      await render('/sign-in');
+      await fireEvent.changeText(await screen.findByLabelText('Correo'), 'Valentina@correo.co');
+      await fireEvent.changeText(screen.getByLabelText('Contraseña'), 'Otra2026!');
+      await fireEvent.press(screen.getByRole('button', { name: 'Iniciar sesión' }));
+      expect(await screen.findByText('El correo o la contraseña no coinciden.')).toBeOnTheScreen();
+
+      await fireEvent.changeText(screen.getByLabelText('Contraseña'), 'Cafe2026!');
+      await fireEvent.press(screen.getByRole('button', { name: 'Iniciar sesión' }));
+      expect(await hubTitle()).toBeOnTheScreen();
+    });
+
+    it('creates an account from the sign-up screen', async () => {
+      await signedOut();
+      await render('/sign-in');
+      await fireEvent.press(await screen.findByRole('button', { name: 'Crear cuenta' }));
+      expect(await screen.findByRole('header', { name: 'Crea tu cuenta' })).toBeOnTheScreen();
+
+      await fireEvent.changeText(screen.getByLabelText('Nombre'), 'Ana Gómez');
+      await fireEvent.changeText(screen.getByLabelText('Correo'), 'ana@correo.co');
+      await fireEvent.changeText(screen.getByLabelText('Contraseña'), 'Ana2026!');
+      await fireEvent.press(screen.getByRole('button', { name: 'Crear cuenta' }));
+      expect(await screen.findByText('Acepta los términos para continuar.')).toBeOnTheScreen();
+
+      await fireEvent.press(
+        screen.getByRole('checkbox', { name: 'Acepto los términos y la política de privacidad.' }),
+      );
+      await fireEvent.press(screen.getByRole('button', { name: 'Crear cuenta' }));
+      expect(await screen.findByRole('header', { name: 'Hola, Ana' })).toBeOnTheScreen();
+    });
+
+    it('continues with the simulated Google account', async () => {
+      await signedOut();
+      await render('/sign-in');
+      await fireEvent.press(await screen.findByRole('button', { name: 'Continuar con Google' }));
+      expect(await screen.findByRole('header', { name: 'Hola' })).toBeOnTheScreen();
+    });
+
+    it('recovers the password through the simulated link', async () => {
+      await signedOut();
+      await render('/sign-in');
+      await fireEvent.press(
+        await screen.findByRole('button', { name: '¿Olvidaste tu contraseña?' }),
+      );
+      await fireEvent.changeText(
+        await screen.findByLabelText('Correo de tu cuenta'),
+        'valentina@correo.co',
+      );
+      await fireEvent.press(screen.getByRole('button', { name: 'Enviar enlace' }));
+      expect(await screen.findByRole('header', { name: 'Revisa tu correo' })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Reenviar en 1:00' })).toBeDisabled();
+
+      await fireEvent.press(
+        screen.getByRole('button', { name: 'Abrir el enlace (solo en desarrollo)' }),
+      );
+      await fireEvent.changeText(await screen.findByLabelText('Contraseña nueva'), 'Nueva2026!');
+      await fireEvent.press(screen.getByRole('button', { name: 'Guardar contraseña' }));
+      expect(
+        await screen.findByText('Contraseña actualizada. Ya puedes iniciar sesión.'),
+      ).toBeOnTheScreen();
+    });
+
+    it('signs out from the profile and goes back to sign in', async () => {
+      await render('/profile');
+      expect(await screen.findByText('valentina@correo.co')).toBeOnTheScreen();
+      await fireEvent.press(screen.getByRole('button', { name: 'Cerrar sesión' }));
+      expect(await screen.findByRole('header', { name: 'Inicia sesión' })).toBeOnTheScreen();
+    });
+
+    it('opens the legal pages without a session', async () => {
+      await signedOut();
+      await render('/legal/terms');
+      expect(await screen.findByText('Términos y condiciones')).toBeOnTheScreen();
     });
   });
 

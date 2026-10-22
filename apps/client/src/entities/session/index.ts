@@ -1,4 +1,49 @@
-// entities/session — API pública. Sesión y cuenta actual. Hoy es provisional (siempre hay sesión y
-// sin nombre); F2.4 suma el puerto AuthRepository con el adaptador local (ADR 0023).
-// Lo consumen: application/ (guard de rutas, avatar del header) y pages/hub (saludo).
-export { useCurrentUser, useIsSignedIn, type CurrentUser } from './model/provisional-session';
+// entities/session — API pública. Sesión y cuenta actual detrás del puerto AuthRepository
+// (ADR 0023): hoy con el adaptador local (cuentas en el almacenamiento seguro del dispositivo); en
+// B1 el de Supabase. Incluye la política de contraseñas y el hash con sal (también para el PIN,
+// F2.5): SHA-256 nativo dentro del Keystore/Keychain en Android e iOS, PBKDF2 de Web Crypto en web.
+// Lo consumen: application/ (restaura la sesión al arrancar, guard de rutas, avatar), features/auth
+// (entrar, registrarse, recuperar) y pages/hub y profile (nombre de la cuenta, cerrar sesión).
+export type {
+  AuthRepository,
+  KeyValueStorage,
+  PasswordResetRequest,
+  SignUpInput,
+} from './api/auth-repository';
+export {
+  AUTH_STORAGE_KEYS,
+  createLocalAuthRepository,
+  RESET_TTL_MS,
+  SIMULATED_GOOGLE_EMAIL,
+} from './api/local-auth-repository';
+export { hashSecret, verifySecret, type PasswordHash } from './lib/password-hash';
+export {
+  isStrongPassword,
+  PASSWORD_MIN_LENGTH,
+  passwordRules,
+  type PasswordRules,
+} from './model/password-policy';
+export {
+  requestPasswordReset,
+  resetPassword,
+  restoreSession,
+  setAuthRepository,
+  signIn,
+  signInWithGoogle,
+  signOut,
+  signUp,
+  useCurrentUser,
+  useIsSignedIn,
+  useSessionStore,
+  type SessionStatus,
+} from './model/session-store';
+export {
+  AUTH_ERROR_CODES,
+  AuthError,
+  authErrorCode,
+  isValidEmail,
+  normalizeEmail,
+  type AuthErrorCode,
+  type AuthProvider,
+  type User,
+} from './model/user';

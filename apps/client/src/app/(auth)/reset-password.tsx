@@ -1,6 +1,2 @@
-// Ruta /reset-password. TODO(F2.4): reemplazar por la pantalla real.
-import { ComingSoonPage } from '@/pages/coming-soon';
-
-export default function ResetPasswordRoute() {
-  return <ComingSoonPage feature="reset" />;
-}
+// Ruta /reset-password?token=… : contraseña nueva desde el enlace de recuperación.
+export { ResetPasswordPage as default } from '@/pages/reset-password';

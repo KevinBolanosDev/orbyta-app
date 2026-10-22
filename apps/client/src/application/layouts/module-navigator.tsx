@@ -1,5 +1,5 @@
 import { TabList, TabSlot, TabTrigger, Tabs } from 'expo-router/ui';
-import { StyleSheet } from 'react-native-unistyles';
+import { StyleSheet } from 'react-native';
 
 import { MODULES, moduleTabHref, tabLabelKey, type ModuleId } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
@@ -27,7 +27,10 @@ export function ModuleNavigator({ moduleId }: { moduleId: ModuleId }) {
     <ShellInsetsProvider
       bottom={sidebar ? FAB_CLEARANCE : TAB_BAR_HEIGHT + TAB_BAR_MARGIN + FAB_CLEARANCE}
     >
-      <Tabs options={{ backBehavior: 'initialRoute' }} style={styles.tabs(sidebar)}>
+      <Tabs
+        options={{ backBehavior: 'initialRoute' }}
+        style={sidebar ? styles.tabsRow : styles.tabsColumn}
+      >
         {/* Los TabTrigger deben ser hijos directos de TabList (los lee así Expo Router) y su nombre
             debe ser único entre el navegador padre y este (por eso lleva el prefijo del módulo). */}
         <TabList asChild>
@@ -58,7 +61,10 @@ export function ModuleNavigator({ moduleId }: { moduleId: ModuleId }) {
   );
 }
 
-const styles = StyleSheet.create(() => ({
-  tabs: (sidebar: boolean) => ({ flex: 1, flexDirection: sidebar ? 'row' : 'column' }),
+// StyleSheet de React Native, no de Unistyles: `Tabs` y `TabSlot` son de Expo Router y en web no
+// aplican los estilos de Unistyles (el módulo quedaba sin alto y la tab bar a media pantalla).
+const styles = StyleSheet.create({
+  tabsColumn: { flex: 1, flexDirection: 'column' },
+  tabsRow: { flex: 1, flexDirection: 'row' },
   slot: { flex: 1 },
-}));
+});

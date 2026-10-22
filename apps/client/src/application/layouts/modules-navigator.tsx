@@ -1,7 +1,7 @@
 import { router, usePathname } from 'expo-router';
 import { TabList, TabSlot, TabTrigger, Tabs } from 'expo-router/ui';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { StyleSheet as NativeStyleSheet, View } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { useVisibleModules } from '@/entities/preference';
@@ -35,9 +35,9 @@ import { FAB_CLEARANCE, QuickActionMenu } from '@/widgets/quick-action-menu';
  */
 export function ModulesNavigator() {
   return (
-    <Tabs options={{ backBehavior: 'initialRoute' }} style={styles.row}>
+    <Tabs options={{ backBehavior: 'initialRoute' }} style={nativeStyles.row}>
       {/* Los TabTrigger deben ser hijos directos de TabList (los lee así Expo Router). */}
-      <TabList style={styles.hidden}>
+      <TabList style={nativeStyles.hidden}>
         <TabTrigger name="index" href="/" />
         {MODULE_IDS.map((id) => (
           <TabTrigger key={id} name={id} href={MODULES[id].route} />
@@ -102,7 +102,7 @@ function ModulesShell() {
       <View style={styles.column}>
         <AppHeader
           current={current}
-          userName={user.name ?? t('profile.provisionalName')}
+          userName={user?.name ?? user?.email ?? t('profile.provisionalName')}
           {...(compact
             ? {
                 onOpenSwitcher: () => {
@@ -114,7 +114,7 @@ function ModulesShell() {
         <OfflineBanner visible={!online} message={t('sync.offline')} />
         {/* En el Hub el final del scroll deja libre el FAB; cada módulo suma además su tab bar. */}
         <ShellInsetsProvider bottom={FAB_CLEARANCE}>
-          <TabSlot style={styles.content} />
+          <TabSlot style={nativeStyles.content} />
         </ShellInsetsProvider>
       </View>
       <QuickActionMenu
@@ -140,8 +140,13 @@ function ModulesShell() {
 }
 
 const styles = StyleSheet.create(() => ({
-  row: { flex: 1, flexDirection: 'row' },
   column: { flex: 1 },
+}));
+
+// `Tabs`, `TabList` y `TabSlot` son de Expo Router: en web no aplican los estilos de Unistyles, así
+// que llevan el StyleSheet de React Native.
+const nativeStyles = NativeStyleSheet.create({
+  row: { flex: 1, flexDirection: 'row' },
   content: { flex: 1 },
   hidden: { display: 'none' },
-}));
+});

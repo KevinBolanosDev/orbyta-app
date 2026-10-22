@@ -1,6 +1,6 @@
 import Plus from 'lucide-react-native/icons/plus';
 import { useEffect, useState } from 'react';
-import { BackHandler, Pressable, View } from 'react-native';
+import { BackHandler, Platform, Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { StyleSheet } from 'react-native-unistyles';
 
@@ -43,8 +43,10 @@ export function QuickActionMenu({ actions, bottom, onAction }: QuickActionMenuPr
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
 
+  // Atrás de Android cierra el menú. En web BackHandler no existe (avisa en la consola) e iOS no
+  // tiene botón Atrás: ahí se cierra con el fondo o eligiendo una acción.
   useEffect(() => {
-    if (!open) return;
+    if (!open || Platform.OS !== 'android') return;
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
       setOpen(false);
       return true;

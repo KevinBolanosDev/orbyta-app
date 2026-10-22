@@ -15,7 +15,7 @@ jest.mock('@/shared/lib', () => ({
 }));
 jest.mock('@/entities/session', () => ({
   ...jest.requireActual<Record<string, unknown>>('@/entities/session'),
-  useCurrentUser: jest.fn(() => ({ name: null })),
+  useCurrentUser: jest.fn(() => null),
 }));
 
 describe('HubPage', () => {
@@ -38,7 +38,12 @@ describe('HubPage', () => {
   });
 
   it('greets the user by name', async () => {
-    jest.mocked(useCurrentUser).mockReturnValueOnce({ name: 'Valentina' });
+    jest.mocked(useCurrentUser).mockReturnValueOnce({
+      id: 'user-1',
+      name: 'Valentina Ríos',
+      email: 'valentina@correo.co',
+      providers: ['password'],
+    });
     await render(<HubPage />);
     expect(screen.getByRole('header', { name: 'Hola, Valentina' })).toBeOnTheScreen();
   });

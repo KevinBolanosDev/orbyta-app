@@ -9,13 +9,8 @@ import { goBackOrHome, ScreenHeader } from '@/widgets/screen-header';
 /** Funciones que todavía no existen y la fase en que llegan (plan §13). */
 export const COMING_SOON_PHASE = {
   search: 'F9',
-  profile: 'F2.6',
   settings: 'F2.6',
   moduleSettings: 'F2.7',
-  signIn: 'F2.4',
-  signUp: 'F2.4',
-  recover: 'F2.4',
-  reset: 'F2.4',
 } as const;
 
 export type ComingSoonFeature = keyof typeof COMING_SOON_PHASE;

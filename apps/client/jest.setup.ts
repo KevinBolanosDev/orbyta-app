@@ -13,6 +13,9 @@
 // 7. expo-network: el dispositivo de las pruebas tiene red; las pruebas del aviso sin conexión lo
 //    cambian con `jest.mocked(useNetworkState).mockReturnValue(…)`.
 // 8. expo-battery: sin ahorro de batería; las pruebas que lo necesitan cambian `useLowPowerMode`.
+// 9. expo-secure-store: en memoria (no hay Keychain ni Keystore en Jest). Cada archivo de prueba
+//    arranca vacío; `__resetSecureStore()` lo vacía entre pruebas.
+// 10. expo-crypto: aleatorio y SHA-256 de Node (el módulo nativo no existe en Jest).
 import mockAsyncStorage from '@react-native-async-storage/async-storage/jest/async-storage-mock';
 import { setUpTests } from 'react-native-reanimated';
 import 'react-native-unistyles/mocks';
@@ -57,6 +60,43 @@ jest.mock('expo-localization', () => {
 jest.mock('expo-network', () => ({
   useNetworkState: jest.fn(() => ({ isConnected: true, isInternetReachable: true })),
 }));
+
+jest.mock('expo-secure-store', () => {
+  const memory = new Map<string, string>();
+  return {
+    AFTER_FIRST_UNLOCK: 'AFTER_FIRST_UNLOCK',
+    getItemAsync: jest.fn((key: string) => Promise.resolve(memory.get(key) ?? null)),
+    setItemAsync: jest.fn((key: string, value: string) => {
+      memory.set(key, value);
+      return Promise.resolve();
+    }),
+    deleteItemAsync: jest.fn((key: string) => {
+      memory.delete(key);
+      return Promise.resolve();
+    }),
+    __resetSecureStore: () => {
+      memory.clear();
+    },
+  };
+});
+
+jest.mock('expo-crypto', () => {
+  // Tipos mínimos: el cliente no usa los tipos de Node.
+  const nodeCrypto = jest.requireActual<{
+    randomBytes: (count: number) => Uint8Array;
+    getRandomValues: <T extends Uint8Array>(array: T) => T;
+    createHash: (name: string) => {
+      update: (data: string) => { digest: (encoding: 'hex') => string };
+    };
+  }>('crypto');
+  return {
+    CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
+    getRandomBytes: (count: number) => new Uint8Array(nodeCrypto.randomBytes(count)),
+    getRandomValues: <T extends Uint8Array>(array: T) => nodeCrypto.getRandomValues(array),
+    digestStringAsync: (_algorithm: string, data: string) =>
+      Promise.resolve(nodeCrypto.createHash('sha256').update(data).digest('hex')),
+  };
+});
 
 jest.mock('expo-battery', () => ({ useLowPowerMode: jest.fn(() => false) }));
 
