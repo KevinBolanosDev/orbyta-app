@@ -108,6 +108,10 @@ export const timing = {
   orbitTurn: 36_000,
   /** M21 entrada completa del logo (máximo). */
   logoEntrance: 2400,
+  /** GLB-01 salida del arranque: el logo se reduce y se desvanece (`power2.in`). */
+  startupExit: 300,
+  /** GLB-02 sacudida del PIN incorrecto. */
+  pinShake: 320,
   /** M23 destello de la estrella. */
   starTwinkle: 3200,
   /** M22 halo del módulo activo. */

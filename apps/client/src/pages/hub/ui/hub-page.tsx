@@ -5,7 +5,7 @@ import Animated from 'react-native-reanimated';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { usePreferences, useVisibleModules } from '@/entities/preference';
-import { useCurrentUser } from '@/entities/session';
+import { firstName, useCurrentUser } from '@/entities/session';
 import type { ModuleId } from '@/shared/config';
 import { useLanguage, useNumberLocale, useTimeZone, useTranslation } from '@/shared/i18n';
 import { useSwitchModule } from '@/shared/lib';
@@ -56,11 +56,6 @@ export function HubPage() {
       </View>
     </ScreenScroll>
   );
-}
-
-/** "Valentina Ríos" → "Valentina": el saludo usa solo el primer nombre (GLB-07). */
-function firstName(name: string): string {
-  return name.trim().split(/\s+/)[0] ?? name;
 }
 
 function Greeting() {

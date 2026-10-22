@@ -1,7 +1,7 @@
 // shared/config — API pública. Variables públicas de entorno y el registro de módulos.
 // Lo consumen: shared/api (URL del API), la ruta /dev/ui (si el catálogo visual está habilitado),
 // entities/preference (orden de módulos), conmutador, tab bar, Hub, menú rápido y configuración.
-export { env, isDevCatalogEnabled } from './env';
+export { env, isDevCatalogEnabled, isScreenPrivacyEnabled } from './env';
 export {
   DEFAULT_MODULE_ORDER,
   isModuleId,

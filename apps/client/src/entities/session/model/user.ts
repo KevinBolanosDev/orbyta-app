@@ -52,3 +52,8 @@ export function normalizeEmail(email: string): string {
 export function isValidEmail(email: string): boolean {
   return z.email().safeParse(normalizeEmail(email)).success;
 }
+
+/** "Valentina Ríos" → "Valentina": los saludos usan solo el primer nombre (GLB-02, GLB-07). */
+export function firstName(name: string): string {
+  return name.trim().split(/\s+/)[0] ?? name;
+}

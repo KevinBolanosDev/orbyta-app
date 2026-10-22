@@ -32,7 +32,7 @@ export {
   useReduceTransparency,
   type AccessibilityPreferences,
 } from './motion/accessibility-preferences';
-export { easingFunction, toEasing } from './motion/easing';
+export { easingFunction, timingConfig, toEasing } from './motion/easing';
 export { triggerHaptic, type HapticKind } from './motion/haptics';
 export { staggerDelay } from './motion/motion-math';
 export { useAppActive } from './motion/use-app-active';

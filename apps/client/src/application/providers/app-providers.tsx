@@ -8,7 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useAmountsHidden, usePreferences } from '@/entities/preference';
 import { I18nProvider, useTranslation } from '@/shared/i18n';
-import { useLowPowerMode } from '@/shared/lib';
+import { protectScreen, useLowPowerMode } from '@/shared/lib';
 import {
   AccessibilityPreferencesProvider,
   AmountPrivacyProvider,
@@ -16,9 +16,11 @@ import {
   ToastProvider,
 } from '@/shared/ui';
 
+import { AppCover } from './app-cover';
 import { useAppReady } from './use-app-ready';
 
 // La splash nativa se queda hasta que fuentes y preferencias estén listas (en web no hace nada).
+// Después sigue el arranque propio (GLB-01) mientras se restaura la sesión.
 void SplashScreen.preventAutoHideAsync();
 
 /**
@@ -55,23 +57,32 @@ function PreferenceProviders({ children }: { children: ReactNode }) {
 /**
  * Providers raíz (capa app de FSD, fuera de src/app porque esa carpeta es de Expo Router — plan §4.2).
  * Los temas de Unistyles ya quedaron registrados al importar @/shared/ui (ADR 0012).
- * TODO(F2): providers de auth (F2.4) y bloqueo (F2.5) · TODO(F3): QueryProvider.
+ * Encima de las pantallas va la capa de arranque y bloqueo (`AppCover`); las pantallas se montan
+ * cuando la sesión y el PIN ya se leyeron. Al arrancar se activa la privacidad de pantalla
+ * (ADR 0024). TODO(F3): QueryProvider.
  */
 export function AppProviders({ children }: { children: ReactNode }) {
-  const ready = useAppReady();
+  const { shellReady, stateReady } = useAppReady();
 
   useEffect(() => {
-    if (ready) void SplashScreen.hideAsync();
-  }, [ready]);
+    if (shellReady) void SplashScreen.hideAsync();
+  }, [shellReady]);
 
-  if (!ready) return null;
+  useEffect(() => {
+    void protectScreen();
+  }, []);
+
+  if (!shellReady) return null;
 
   return (
     <GestureRoot>
       <SafeAreaProvider>
         <I18nProvider>
           <ThemeSystemBars />
-          <PreferenceProviders>{children}</PreferenceProviders>
+          <PreferenceProviders>
+            {stateReady ? children : null}
+            <AppCover stateReady={stateReady} />
+          </PreferenceProviders>
         </I18nProvider>
       </SafeAreaProvider>
     </GestureRoot>

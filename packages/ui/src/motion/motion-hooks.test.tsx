@@ -20,7 +20,7 @@ import { useSheen } from './use-sheen';
 
 jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: { Light: 'light', Medium: 'medium' },
-  NotificationFeedbackType: { Success: 'success' },
+  NotificationFeedbackType: { Success: 'success', Error: 'error' },
   impactAsync: jest.fn(() => Promise.resolve()),
   selectionAsync: jest.fn(() => Promise.resolve()),
   notificationAsync: jest.fn(() => Promise.resolve()),
@@ -74,11 +74,13 @@ describe('triggerHaptic', () => {
     triggerHaptic('medium');
     triggerHaptic('selection');
     triggerHaptic('success');
+    triggerHaptic('error');
     await flushPromises();
     expect(Haptics.impactAsync).toHaveBeenCalledWith('light');
     expect(Haptics.impactAsync).toHaveBeenCalledWith('medium');
     expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
     expect(Haptics.notificationAsync).toHaveBeenCalledWith('success');
+    expect(Haptics.notificationAsync).toHaveBeenCalledWith('error');
   });
 
   it('ignores failures and does nothing on web', async () => {

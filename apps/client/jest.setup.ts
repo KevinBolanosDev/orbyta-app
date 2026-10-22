@@ -16,6 +16,9 @@
 // 9. expo-secure-store: en memoria (no hay Keychain ni Keystore en Jest). Cada archivo de prueba
 //    arranca vacío; `__resetSecureStore()` lo vacía entre pruebas.
 // 10. expo-crypto: aleatorio y SHA-256 de Node (el módulo nativo no existe en Jest).
+// 11. expo-local-authentication: el equipo de las pruebas no tiene biometría; las pruebas del
+//     bloqueo la activan con `jest.mocked(…).mockResolvedValue(…)`.
+// 12. expo-screen-capture: sin módulo nativo; la privacidad de pantalla no hace nada.
 import mockAsyncStorage from '@react-native-async-storage/async-storage/jest/async-storage-mock';
 import { setUpTests } from 'react-native-reanimated';
 import 'react-native-unistyles/mocks';
@@ -99,6 +102,19 @@ jest.mock('expo-crypto', () => {
 });
 
 jest.mock('expo-battery', () => ({ useLowPowerMode: jest.fn(() => false) }));
+
+jest.mock('expo-local-authentication', () => ({
+  AuthenticationType: { FINGERPRINT: 1, FACIAL_RECOGNITION: 2, IRIS: 3 },
+  hasHardwareAsync: jest.fn(() => Promise.resolve(false)),
+  isEnrolledAsync: jest.fn(() => Promise.resolve(false)),
+  supportedAuthenticationTypesAsync: jest.fn(() => Promise.resolve([])),
+  authenticateAsync: jest.fn(() => Promise.resolve({ success: false, error: 'user_cancel' })),
+}));
+
+jest.mock('expo-screen-capture', () => ({
+  preventScreenCaptureAsync: jest.fn(() => Promise.resolve()),
+  enableAppSwitcherProtectionAsync: jest.fn(() => Promise.resolve()),
+}));
 
 jest.mock('expo-router', () => ({
   ...jest.requireActual<Record<string, unknown>>('expo-router'),

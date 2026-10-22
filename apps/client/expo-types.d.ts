@@ -7,5 +7,7 @@ declare namespace NodeJS {
     readonly EXPO_PUBLIC_API_URL?: string;
     /** `1` muestra el catálogo /dev/ui fuera de desarrollo (ADR 0018). */
     readonly EXPO_PUBLIC_DEV_CATALOG?: string;
+    /** `1` activa la privacidad de pantalla en desarrollo y `0` la apaga en release (ADR 0024). */
+    readonly EXPO_PUBLIC_SCREEN_PRIVACY?: string;
   }
 }

@@ -1,9 +1,11 @@
-import { act, fireEvent } from '@testing-library/react-native';
+import { act, fireEvent, waitFor, within } from '@testing-library/react-native';
+import * as LocalAuthentication from 'expo-local-authentication';
 import { useNetworkState } from 'expo-network';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import * as SecureStore from 'expo-secure-store';
+import { AppState, type AppStateStatus } from 'react-native';
 
-import { setAmountsHidden } from '../src/entities/preference';
+import { getPreferences, setAmountsHidden, setPreference } from '../src/entities/preference';
 import {
   createLocalAuthRepository,
   setAuthRepository,
@@ -11,6 +13,7 @@ import {
   signUp,
   useSessionStore,
 } from '../src/entities/session';
+import { createPinRepository } from '../src/features/lock';
 import { MODULE_IDS, MODULE_TABS } from '../src/shared/config';
 import { secureStorage } from '../src/shared/lib';
 import { useBreakpoint } from '../src/shared/ui/use-breakpoint';
@@ -19,30 +22,64 @@ import { useBreakpoint } from '../src/shared/ui/use-breakpoint';
 jest.mock('../src/shared/ui/use-breakpoint', () => ({ useBreakpoint: jest.fn(() => 'compact') }));
 
 // Sesión real con el adaptador local sobre el secure-store en memoria (jest.setup.ts). Cada prueba
-// arranca con una cuenta y la sesión iniciada; las del acceso la cierran antes de pintar. La app la
-// restaura al arrancar (useAppReady).
+// arranca con una cuenta, su PIN y la sesión iniciada; las del acceso la cierran antes de pintar. La
+// app la restaura al arrancar (useAppReady) y, como hay PIN, abre bloqueada: `render` la desbloquea.
 setAuthRepository(createLocalAuthRepository({ storage: secureStorage }));
 
 const ACCOUNT = { name: 'Valentina Ríos', email: 'valentina@correo.co', password: 'Cafe2026!' };
+const PIN = '2580';
 
 const resetSecureStore = (SecureStore as unknown as { __resetSecureStore: () => void })
   .__resetSecureStore;
 
-beforeEach(async () => {
-  resetSecureStore();
-  await signUp(ACCOUNT);
+beforeAll(() => {
+  // Sin la entrada del logo (2,4 s): el arranque se quita en cuanto la sesión está restaurada.
+  setPreference('reduceMotion', true);
 });
 
-/** Cierra la sesión antes de pintar (la cuenta sigue guardada). */
+beforeEach(async () => {
+  resetSecureStore();
+  const user = await signUp(ACCOUNT);
+  await createPinRepository(secureStorage).savePin(user.id, PIN);
+});
+
+/** Cierra la sesión antes de pintar (la cuenta y su PIN siguen guardados). */
 async function signedOut() {
   await signOut();
   useSessionStore.setState({ status: 'restoring', user: null });
 }
 
+const LOCK_SUBTITLE = 'Ingresa tu PIN para continuar';
+
+/** El pad del PIN (GL02). El catálogo /dev/ui tiene otro teclado numérico debajo. */
+const pinPad = () => screen.getByLabelText('Teclado del PIN');
+
+/** Escribe un PIN en el pad. */
+async function typePin(pin: string) {
+  await screen.findByLabelText('Teclado del PIN');
+  for (const digit of pin) {
+    await fireEvent.press(within(pinPad()).getByRole('button', { name: digit }));
+  }
+}
+
+/** Desbloquea con el PIN de la cuenta y espera a que la capa de bloqueo se quite. */
+async function unlock() {
+  expect(await screen.findByText(LOCK_SUBTITLE)).toBeOnTheScreen();
+  await typePin(PIN);
+  await waitFor(() => {
+    expect(screen.queryByText(LOCK_SUBTITLE)).not.toBeOnTheScreen();
+  });
+}
+
 // Las pruebas de rutas viven fuera de src/app: todo archivo ahí debe ser una ruta (doc de Expo Router).
 // Recorren el árbol real de rutas (src/app), no un mapa a mano, así prueban también el guard, los
 // layouts de módulo y los grupos.
-const render = (initialUrl = '/') => renderRouter('./src/app', { initialUrl });
+async function render(initialUrl = '/', { keepLocked = false } = {}) {
+  const signedIn = useSessionStore.getState().user !== null;
+  const result = await renderRouter('./src/app', { initialUrl });
+  if (signedIn && !keepLocked) await unlock();
+  return result;
+}
 
 const MODULE_NAMES = {
   expenses: 'Gastos',
@@ -302,13 +339,22 @@ describe('routes', () => {
         screen.getByRole('checkbox', { name: 'Acepto los términos y la política de privacidad.' }),
       );
       await fireEvent.press(screen.getByRole('button', { name: 'Crear cuenta' }));
+      // La cuenta nueva crea su PIN antes de seguir.
+      expect(await screen.findByRole('header', { name: 'Crea tu PIN' })).toBeOnTheScreen();
+      await typePin('1357');
+      expect(await screen.findByRole('header', { name: 'Confirma tu PIN' })).toBeOnTheScreen();
+      await typePin('1357');
       expect(await screen.findByRole('header', { name: 'Hola, Ana' })).toBeOnTheScreen();
+      expect(screen.queryByRole('header', { name: 'Confirma tu PIN' })).not.toBeOnTheScreen();
     });
 
     it('continues with the simulated Google account', async () => {
       await signedOut();
       await render('/sign-in');
       await fireEvent.press(await screen.findByRole('button', { name: 'Continuar con Google' }));
+      expect(await screen.findByRole('header', { name: 'Crea tu PIN' })).toBeOnTheScreen();
+      await typePin('1357');
+      await typePin('1357');
       expect(await screen.findByRole('header', { name: 'Hola' })).toBeOnTheScreen();
     });
 
@@ -347,6 +393,167 @@ describe('routes', () => {
       await signedOut();
       await render('/legal/terms');
       expect(await screen.findByText('Términos y condiciones')).toBeOnTheScreen();
+    });
+  });
+
+  describe('lock', () => {
+    const auth = jest.mocked(LocalAuthentication);
+
+    /**
+     * El equipo tiene huella registrada; `success` es lo que responde al pedirla. Jest corre como
+     * iOS, así que la huella se llama Touch ID.
+     */
+    function withFingerprint(success: boolean) {
+      auth.hasHardwareAsync.mockResolvedValue(true);
+      auth.isEnrolledAsync.mockResolvedValue(true);
+      auth.supportedAuthenticationTypesAsync.mockResolvedValue([
+        LocalAuthentication.AuthenticationType.FINGERPRINT,
+      ]);
+      auth.authenticateAsync.mockResolvedValue(
+        success ? { success: true } : { success: false, error: 'user_cancel' },
+      );
+    }
+
+    afterEach(async () => {
+      auth.hasHardwareAsync.mockResolvedValue(false);
+      auth.isEnrolledAsync.mockResolvedValue(false);
+      auth.supportedAuthenticationTypesAsync.mockResolvedValue([]);
+      auth.authenticateAsync.mockClear();
+      jest.restoreAllMocks();
+      await act(() => {
+        setPreference('biometricUnlock', false);
+      });
+    });
+
+    it('opens locked with a session and returns to the same screen after the PIN', async () => {
+      await render('/stocks', { keepLocked: true });
+      expect(await screen.findByRole('header', { name: 'Hola, Valentina' })).toBeOnTheScreen();
+      expect(screen.getByText(LOCK_SUBTITLE)).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: /Desbloquear con/ })).not.toBeOnTheScreen();
+      await unlock();
+      expect(await screen.findByText('Bolsa · Portafolio')).toBeOnTheScreen();
+    });
+
+    it('counts wrong PINs and makes you wait after five', async () => {
+      await render('/', { keepLocked: true });
+      for (const left of [4, 3, 2, 1]) {
+        await typePin('1111');
+        expect(
+          await screen.findByText(`PIN incorrecto. Intentos que quedan: ${String(left)}.`),
+        ).toBeOnTheScreen();
+      }
+      await typePin('1111');
+      expect(
+        await screen.findByText('Demasiados intentos. Prueba otra vez en 0:30.'),
+      ).toBeOnTheScreen();
+      expect(within(pinPad()).getByRole('button', { name: '1' })).toBeDisabled();
+    });
+
+    it('signs out from "¿Olvidaste tu PIN?" and asks for a new PIN after signing in', async () => {
+      await render('/', { keepLocked: true });
+      await fireEvent.press(await screen.findByRole('button', { name: '¿Olvidaste tu PIN?' }));
+      await fireEvent.press(await screen.findByRole('button', { name: 'Cerrar sesión' }));
+      expect(await screen.findByRole('header', { name: 'Inicia sesión' })).toBeOnTheScreen();
+
+      await fireEvent.changeText(await screen.findByLabelText('Correo'), ACCOUNT.email);
+      await fireEvent.changeText(screen.getByLabelText('Contraseña'), ACCOUNT.password);
+      await fireEvent.press(screen.getByRole('button', { name: 'Iniciar sesión' }));
+      expect(await screen.findByRole('header', { name: 'Crea tu PIN' })).toBeOnTheScreen();
+    });
+
+    it('rejects an obvious PIN and a confirmation that does not match', async () => {
+      await signedOut();
+      await render('/sign-in');
+      await fireEvent.press(await screen.findByRole('button', { name: 'Continuar con Google' }));
+      expect(await screen.findByRole('header', { name: 'Crea tu PIN' })).toBeOnTheScreen();
+
+      await typePin('1234');
+      expect(
+        await screen.findByText('Ese PIN es fácil de adivinar. Elige otro.'),
+      ).toBeOnTheScreen();
+      await typePin('1357');
+      expect(await screen.findByRole('header', { name: 'Confirma tu PIN' })).toBeOnTheScreen();
+      await typePin('2468');
+      expect(
+        await screen.findByText('Los PIN no son iguales. Empieza otra vez.'),
+      ).toBeOnTheScreen();
+      expect(screen.getByRole('header', { name: 'Crea tu PIN' })).toBeOnTheScreen();
+    });
+
+    it('unlocks with the fingerprint when it is turned on', async () => {
+      withFingerprint(true);
+      await act(() => {
+        setPreference('biometricUnlock', true);
+      });
+      await render('/stocks', { keepLocked: true });
+      await waitFor(() => {
+        expect(screen.queryByText(LOCK_SUBTITLE)).not.toBeOnTheScreen();
+      });
+      expect(auth.authenticateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({
+          promptMessage: 'Desbloquea Gravyx',
+          cancelLabel: 'Usar PIN',
+          disableDeviceFallback: true,
+        }),
+      );
+      expect(await screen.findByText('Bolsa · Portafolio')).toBeOnTheScreen();
+    });
+
+    it('keeps the PIN when the fingerprint fails and offers it again on the pad', async () => {
+      withFingerprint(false);
+      await act(() => {
+        setPreference('biometricUnlock', true);
+      });
+      await render('/', { keepLocked: true });
+      const key = await screen.findByRole('button', { name: 'Desbloquear con Touch ID' });
+      await waitFor(() => {
+        expect(auth.authenticateAsync).toHaveBeenCalledTimes(1);
+      });
+      await fireEvent.press(key);
+      await waitFor(() => {
+        expect(auth.authenticateAsync).toHaveBeenCalledTimes(2);
+      });
+      expect(screen.getByText(LOCK_SUBTITLE)).toBeOnTheScreen();
+      await unlock();
+    });
+
+    it('offers the fingerprint after creating a PIN', async () => {
+      withFingerprint(true);
+      await signedOut();
+      await render('/sign-in');
+      await fireEvent.press(await screen.findByRole('button', { name: 'Continuar con Google' }));
+      await typePin('1357');
+      await typePin('1357');
+      expect(
+        await screen.findByRole('header', { name: '¿Desbloquear con Touch ID?' }),
+      ).toBeOnTheScreen();
+      await fireEvent.press(screen.getByRole('button', { name: 'Usar Touch ID' }));
+      expect(await screen.findByRole('header', { name: 'Hola' })).toBeOnTheScreen();
+      expect(getPreferences().biometricUnlock).toBe(true);
+    });
+
+    it('locks again after a minute in the background, not before', async () => {
+      const listeners: ((state: AppStateStatus) => void)[] = [];
+      jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
+        listeners.push(listener);
+        return { remove: () => undefined };
+      });
+      const emit = async (state: AppStateStatus, at: number) => {
+        jest.spyOn(Date, 'now').mockReturnValue(at);
+        await act(() => {
+          for (const listener of listeners) listener(state);
+        });
+      };
+
+      await render('/stocks');
+      const start = 1_000_000;
+      await emit('background', start);
+      await emit('active', start + 30_000);
+      expect(screen.queryByText(LOCK_SUBTITLE)).not.toBeOnTheScreen();
+
+      await emit('background', start + 40_000);
+      await emit('active', start + 100_000);
+      expect(await screen.findByText(LOCK_SUBTITLE)).toBeOnTheScreen();
     });
   });
 

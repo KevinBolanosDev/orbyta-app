@@ -1,8 +1,8 @@
 import * as Haptics from 'expo-haptics';
 import { Platform } from 'react-native';
 
-/** Hápticas del catálogo de movimiento (§4.3, columna "Háptica"). */
-export type HapticKind = 'light' | 'medium' | 'selection' | 'success';
+/** Hápticas del catálogo de movimiento (§4.3, columna "Háptica"); `error` para un PIN incorrecto. */
+export type HapticKind = 'light' | 'medium' | 'selection' | 'success' | 'error';
 
 const ignore = () => undefined;
 
@@ -16,6 +16,8 @@ function play(kind: HapticKind): Promise<void> {
       return Haptics.selectionAsync();
     case 'success':
       return Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    case 'error':
+      return Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
   }
 }
 

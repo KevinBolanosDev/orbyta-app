@@ -3,7 +3,8 @@
 // B1 el de Supabase. Incluye la política de contraseñas y el hash con sal (también para el PIN,
 // F2.5): SHA-256 nativo dentro del Keystore/Keychain en Android e iOS, PBKDF2 de Web Crypto en web.
 // Lo consumen: application/ (restaura la sesión al arrancar, guard de rutas, avatar), features/auth
-// (entrar, registrarse, recuperar) y pages/hub y profile (nombre de la cuenta, cerrar sesión).
+// (entrar, registrarse, recuperar), features/lock (PIN por cuenta, cerrar sesión si se olvida) y
+// pages/hub, lock y profile (nombre de la cuenta, cerrar sesión).
 export type {
   AuthRepository,
   KeyValueStorage,
@@ -41,6 +42,7 @@ export {
   AUTH_ERROR_CODES,
   AuthError,
   authErrorCode,
+  firstName,
   isValidEmail,
   normalizeEmail,
   type AuthErrorCode,
