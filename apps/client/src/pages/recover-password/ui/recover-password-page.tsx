@@ -1,12 +1,11 @@
 import { router, type Href } from 'expo-router';
 import MailCheck from 'lucide-react-native/icons/mail-check';
-import RotateCcwKey from 'lucide-react-native/icons/rotate-ccw-key';
 import { View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { formatCountdown, FormErrorText, useFieldError, useRecoverForm } from '@/features/auth';
 import { useTranslation } from '@/shared/i18n';
-import { Button, FormScreen, FormTitle, IconTile, Text, TextField } from '@/shared/ui';
+import { Button, FormBrand, FormScreen, FormTitle, IconTile, Text, TextField } from '@/shared/ui';
 
 /**
  * GLB-05 · Recuperar contraseña. Primero el formulario con el correo; al enviarlo, "Revisa tu
@@ -88,7 +87,7 @@ export function RecoverPasswordPage() {
         </>
       }
     >
-      <IconTile icon={RotateCcwKey} />
+      <FormBrand />
       <FormTitle title={t('auth.recover.title')} subtitle={t('auth.recover.subtitle')} />
       <TextField
         label={t('auth.fields.recoveryEmail')}

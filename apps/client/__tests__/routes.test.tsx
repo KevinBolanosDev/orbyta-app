@@ -219,7 +219,7 @@ describe('routes', () => {
       await render();
       await openSheet();
       await fireEvent.press(screen.getByRole('button', { name: 'Ordenar y ocultar módulos' }));
-      expect(await screen.findByText('La configuración llegará en F2.6.')).toBeOnTheScreen();
+      expect(await screen.findByRole('header', { name: 'Configuración' })).toBeOnTheScreen();
     });
   });
 
@@ -281,7 +281,9 @@ describe('routes', () => {
 
   describe('placeholders for later phases', () => {
     it.each([
-      ['/settings', 'La configuración llegará en F2.6.'],
+      ['/settings/appearance', 'La apariencia llegará en F2.8.'],
+      ['/settings/data', 'La gestión de tus datos llegará en F3.'],
+      ['/settings/modules/stocks', 'La configuración del módulo llegará en F2.7.'],
       ['/search', 'La búsqueda global llegará en F9.'],
     ])('%s shows "Disponible pronto"', async (url, message) => {
       await render(url);
@@ -386,6 +388,10 @@ describe('routes', () => {
       await render('/profile');
       expect(await screen.findByText('valentina@correo.co')).toBeOnTheScreen();
       await fireEvent.press(screen.getByRole('button', { name: 'Cerrar sesión' }));
+      // Pide confirmar antes de cerrar la sesión.
+      expect(await screen.findByText('¿Cerrar sesión?')).toBeOnTheScreen();
+      const [, confirm] = screen.getAllByRole('button', { name: 'Cerrar sesión' });
+      await fireEvent.press(confirm as never);
       expect(await screen.findByRole('header', { name: 'Inicia sesión' })).toBeOnTheScreen();
     });
 
@@ -532,6 +538,21 @@ describe('routes', () => {
       expect(getPreferences().biometricUnlock).toBe(true);
     });
 
+    it('turns biometrics off with "Ahora no" on a new PIN', async () => {
+      withFingerprint(true);
+      await act(() => {
+        setPreference('biometricUnlock', true);
+      });
+      await signedOut();
+      await render('/sign-in');
+      await fireEvent.press(await screen.findByRole('button', { name: 'Continuar con Google' }));
+      await typePin('1357');
+      await typePin('1357');
+      await fireEvent.press(await screen.findByRole('button', { name: 'Ahora no' }));
+      expect(await screen.findByRole('header', { name: 'Hola' })).toBeOnTheScreen();
+      expect(getPreferences().biometricUnlock).toBe(false);
+    });
+
     it('locks again after a minute in the background, not before', async () => {
       const listeners: ((state: AppStateStatus) => void)[] = [];
       jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
@@ -554,6 +575,121 @@ describe('routes', () => {
       await emit('background', start + 40_000);
       await emit('active', start + 100_000);
       expect(await screen.findByText(LOCK_SUBTITLE)).toBeOnTheScreen();
+    });
+  });
+
+  describe('profile and settings', () => {
+    afterEach(async () => {
+      await act(() => {
+        setPreference('hiddenModules', []);
+        setPreference('showGamification', true);
+      });
+    });
+
+    it('shows the account with its level and changes the name from a sheet', async () => {
+      await render('/profile');
+      expect(await screen.findByRole('header', { name: 'Valentina Ríos' })).toBeOnTheScreen();
+      expect(screen.getByLabelText('Nivel 1, Aprendiz')).toBeOnTheScreen();
+      expect(screen.getByText('Tus logros y rachas por módulo llegan en F9.')).toBeOnTheScreen();
+      expect(screen.getByLabelText('Google, Sin conectar')).toBeOnTheScreen();
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Nombre, Valentina Ríos' }));
+      const field = await screen.findByLabelText('Nombre');
+      await fireEvent.changeText(field, '   ');
+      await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+      expect(await screen.findByText('Escribe tu nombre.')).toBeOnTheScreen();
+      await fireEvent.changeText(field, 'Vale Ríos');
+      await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+      expect(await screen.findByRole('header', { name: 'Vale Ríos' })).toBeOnTheScreen();
+    });
+
+    it('hides the level when gamification is off', async () => {
+      await act(() => {
+        setPreference('showGamification', false);
+      });
+      await render('/profile');
+      expect(await screen.findByRole('header', { name: 'Valentina Ríos' })).toBeOnTheScreen();
+      expect(screen.queryByLabelText('Nivel 1, Aprendiz')).not.toBeOnTheScreen();
+      expect(screen.queryByText('Tu progreso')).not.toBeOnTheScreen();
+    });
+
+    it('changes the password only with the current one', async () => {
+      await render('/profile');
+      await fireEvent.press(await screen.findByRole('button', { name: 'Correo y contraseña' }));
+      expect(await screen.findByText('valentina@correo.co')).toBeOnTheScreen();
+
+      await fireEvent.changeText(screen.getByLabelText('Contraseña actual'), 'Otra2026!');
+      await fireEvent.changeText(screen.getByLabelText('Contraseña nueva'), 'Nueva2026!');
+      await fireEvent.press(screen.getByRole('button', { name: 'Guardar contraseña' }));
+      expect(await screen.findByText('La contraseña actual no coincide.')).toBeOnTheScreen();
+
+      await fireEvent.changeText(screen.getByLabelText('Contraseña actual'), ACCOUNT.password);
+      await fireEvent.press(screen.getByRole('button', { name: 'Guardar contraseña' }));
+      expect(await screen.findByText('Listo. Tu contraseña cambió.')).toBeOnTheScreen();
+    });
+
+    it('lets a Google account create its first password', async () => {
+      await signedOut();
+      await render('/sign-in');
+      await fireEvent.press(await screen.findByRole('button', { name: 'Continuar con Google' }));
+      await typePin('1357');
+      await typePin('1357');
+      await fireEvent.press(await screen.findByRole('button', { name: /Abrir el perfil de/ }));
+      expect(await screen.findByText('Conectado')).toBeOnTheScreen();
+      await fireEvent.press(screen.getByRole('button', { name: 'Correo y contraseña' }));
+      expect(
+        await screen.findByText(
+          'Entras con Google. Crea una contraseña para entrar también con tu correo.',
+        ),
+      ).toBeOnTheScreen();
+      await fireEvent.changeText(screen.getByLabelText('Contraseña nueva'), 'Nueva2026!');
+      await fireEvent.press(screen.getByRole('button', { name: 'Crear contraseña' }));
+      expect(await screen.findByText('Listo. Tu contraseña cambió.')).toBeOnTheScreen();
+      expect(screen.getByLabelText('Contraseña actual')).toBeOnTheScreen();
+    });
+
+    it('opens the settings from the profile gear with the current values', async () => {
+      await render('/profile');
+      await fireEvent.press(await screen.findByRole('button', { name: 'Abrir la configuración' }));
+      expect(await screen.findByRole('header', { name: 'Configuración' })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Apariencia, Sistema' })).toBeOnTheScreen();
+      expect(
+        screen.getByRole('button', { name: 'Idioma y región, Español · USD' }),
+      ).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Seguridad, PIN' })).toBeOnTheScreen();
+      expect(screen.getByText('Nv. 1')).toBeOnTheScreen();
+      expect(screen.getByLabelText(/^Versión, \d+\.\d+\.\d+/)).toBeOnTheScreen();
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Seguridad, PIN' }));
+      expect(await screen.findByText('La seguridad llegará en F2.8.')).toBeOnTheScreen();
+    });
+
+    it('hides a module from the hub with its switch', async () => {
+      await render('/settings');
+      const agenda = await screen.findByRole('switch', { name: 'Agenda' });
+      expect(agenda).toBeChecked();
+      await fireEvent.press(agenda);
+      expect(screen.getByRole('switch', { name: 'Agenda' })).not.toBeChecked();
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Configurar Agenda' }));
+      expect(
+        await screen.findByText('La configuración del módulo llegará en F2.7.'),
+      ).toBeOnTheScreen();
+
+      await render('/');
+      expect(await hubTitle()).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'Abrir Agenda' })).not.toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Abrir Bolsa' })).toBeOnTheScreen();
+    });
+
+    it('opens the legal pages from "Acerca de"', async () => {
+      await render('/settings');
+      await fireEvent.press(await screen.findByRole('button', { name: 'Política de privacidad' }));
+      expect(
+        await screen.findByText(
+          'El texto legal se publica antes de abrir la app a otras personas.',
+        ),
+      ).toBeOnTheScreen();
     });
   });
 

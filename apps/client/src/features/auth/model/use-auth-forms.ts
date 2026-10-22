@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import {
   AuthError,
+  changePassword,
   isStrongPassword,
   isValidEmail,
   passwordRules,
@@ -10,6 +11,8 @@ import {
   signIn,
   signInWithGoogle,
   signUp,
+  updateName,
+  useCurrentUser,
 } from '@/entities/session';
 
 import { toFormError, type FormError } from './auth-errors';
@@ -187,6 +190,85 @@ export function useResetForm(token: string) {
     done,
     error,
     submitting,
+    submit,
+  };
+}
+
+/** GLB-15 · Cambiar el nombre de la cuenta (hoja del perfil). `onSaved` cierra la hoja. */
+export function useEditNameForm(onSaved: () => void) {
+  const user = useCurrentUser();
+  const [name, setName] = useState(user?.name ?? '');
+  const { error, setError, submitting, run } = useSubmit();
+
+  const submit = () =>
+    run(async () => {
+      if (name.trim() === '') throw new AuthError('AUTH_INVALID_NAME');
+      await updateName(name);
+      onSaved();
+    });
+
+  /** Al abrir la hoja otra vez, empieza con el nombre actual y sin error. */
+  const savedName = user?.name ?? '';
+  const reset = useCallback(() => {
+    setName(savedName);
+    setError(null);
+  }, [savedName, setError]);
+
+  return { name, setName, error, submitting, submit, reset };
+}
+
+/**
+ * GLB-15 · "Correo y contraseña": cambiar la contraseña con la actual. Una cuenta que solo entra con
+ * Google no tiene contraseña: crea la primera sin la actual.
+ */
+export function useChangePasswordForm() {
+  const user = useCurrentUser();
+  const hasPassword = user?.providers.includes('password') ?? false;
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [done, setDone] = useState(false);
+  const { error, setError, submitting, run } = useSubmit();
+
+  const submit = () =>
+    run(async () => {
+      if (hasPassword && current === '') {
+        throw new AuthError('AUTH_INVALID_CREDENTIALS');
+      }
+      if (!isStrongPassword(next)) throw new AuthError('AUTH_WEAK_PASSWORD');
+      setDone(false);
+      await changePassword(hasPassword ? current : null, next);
+      setCurrent('');
+      setNext('');
+      setDone(true);
+    }).then(() => {
+      // La actual equivocada se muestra en su campo, no arriba del botón.
+      setError((value) =>
+        value?.key === 'auth.errors.AUTH_INVALID_CREDENTIALS'
+          ? { field: 'currentPassword', key: 'auth.errors.currentPasswordWrong' }
+          : value,
+      );
+    });
+
+  return {
+    email: user?.email ?? '',
+    hasPassword,
+    current,
+    setCurrent: (value: string) => {
+      setCurrent(value);
+      setDone(false);
+    },
+    next,
+    setNext: (value: string) => {
+      setNext(value);
+      setDone(false);
+    },
+    rules: passwordRules(next),
+    error,
+    clearError: () => {
+      setError(null);
+    },
+    submitting,
+    done,
     submit,
   };
 }

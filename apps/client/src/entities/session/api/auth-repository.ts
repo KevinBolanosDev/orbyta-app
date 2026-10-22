@@ -33,6 +33,13 @@ export interface AuthRepository {
   requestPasswordReset(email: string): Promise<PasswordResetRequest>;
   /** Aplica la contraseña nueva con el token del enlace (vence a los 30 minutos). */
   resetPassword(token: string, password: string): Promise<void>;
+  /** Cambia el nombre de la cuenta con sesión (GLB-15). */
+  updateName(name: string): Promise<User>;
+  /**
+   * Cambia la contraseña de la cuenta con sesión (GLB-15). Pide la actual; una cuenta que solo
+   * entra con Google no tiene y crea la primera con `current` en `null`.
+   */
+  changePassword(current: string | null, next: string): Promise<User>;
 }
 
 /** Almacenamiento clave-valor que usa el adaptador local (el seguro del dispositivo). */

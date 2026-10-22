@@ -4,7 +4,8 @@
 // F2.5): SHA-256 nativo dentro del Keystore/Keychain en Android e iOS, PBKDF2 de Web Crypto en web.
 // Lo consumen: application/ (restaura la sesión al arrancar, guard de rutas, avatar), features/auth
 // (entrar, registrarse, recuperar), features/lock (PIN por cuenta, cerrar sesión si se olvida) y
-// pages/hub, lock y profile (nombre de la cuenta, cerrar sesión).
+// pages/hub, lock, profile y settings (nombre de la cuenta, cambiar nombre y contraseña, cerrar
+// sesión).
 export type {
   AuthRepository,
   KeyValueStorage,
@@ -25,6 +26,7 @@ export {
   type PasswordRules,
 } from './model/password-policy';
 export {
+  changePassword,
   requestPasswordReset,
   resetPassword,
   restoreSession,
@@ -33,6 +35,7 @@ export {
   signInWithGoogle,
   signOut,
   signUp,
+  updateName,
   useCurrentUser,
   useIsSignedIn,
   useSessionStore,

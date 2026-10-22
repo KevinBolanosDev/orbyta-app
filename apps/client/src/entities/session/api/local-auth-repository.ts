@@ -110,6 +110,23 @@ export function createLocalAuthRepository({
     return toUser(account);
   }
 
+  /** La cuenta de la sesión abierta; sin sesión, `AUTH_NO_SESSION`. */
+  async function sessionAccount(): Promise<{ account: Account; accounts: Account[] }> {
+    const session = await readJson(AUTH_STORAGE_KEYS.session, SessionSchema);
+    const accounts = await readAccounts();
+    const account = accounts.find((item) => item.id === session?.userId);
+    if (!account) throw new AuthError('AUTH_NO_SESSION');
+    return { account, accounts };
+  }
+
+  async function saveAccount(accounts: Account[], account: Account): Promise<User> {
+    await write(
+      AUTH_STORAGE_KEYS.accounts,
+      accounts.map((item) => (item.id === account.id ? account : item)),
+    );
+    return toUser(account);
+  }
+
   async function createAccount(
     accounts: Account[],
     data: { name: string | null; email: string; provider: AuthProvider; password: string | null },
@@ -213,6 +230,29 @@ export function createLocalAuthRepository({
       await write(AUTH_STORAGE_KEYS.accounts, updated);
       // El enlace es de un solo uso.
       await remove(AUTH_STORAGE_KEYS.reset);
+    },
+
+    async updateName(name) {
+      const cleanName = name.trim();
+      if (cleanName === '') throw new AuthError('AUTH_INVALID_NAME');
+      const { account, accounts } = await sessionAccount();
+      return saveAccount(accounts, { ...account, name: cleanName });
+    },
+
+    async changePassword(current, next) {
+      const { account, accounts } = await sessionAccount();
+      // Con contraseña, la actual tiene que coincidir; sin ella (solo Google) se crea la primera.
+      if (account.password) {
+        if (current === null || !(await verifySecret(current, account.password))) {
+          throw new AuthError('AUTH_INVALID_CREDENTIALS');
+        }
+      }
+      if (!isStrongPassword(next)) throw new AuthError('AUTH_WEAK_PASSWORD');
+      return saveAccount(accounts, {
+        ...account,
+        password: await hashSecret(next),
+        providers: [...new Set([...account.providers, 'password' as const])],
+      });
     },
   };
 }

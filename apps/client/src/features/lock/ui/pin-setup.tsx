@@ -171,7 +171,11 @@ function BiometricOffer({
         <Button
           variant="ghost"
           label={t('lock.setup.biometricSkip')}
-          onPress={onDone}
+          onPress={() => {
+            // Con un PIN nuevo, "Ahora no" también apaga la biometría que pudo quedar activada.
+            setPreference('biometricUnlock', false);
+            onDone();
+          }}
           style={styles.skip}
         />
       </View>

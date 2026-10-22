@@ -22,6 +22,8 @@ function fakeRepository(overrides: Partial<AuthRepository> = {}): AuthRepository
     signOut: jest.fn(() => Promise.resolve()),
     requestPasswordReset: jest.fn(() => Promise.resolve({ devLink: '/reset-password?token=t' })),
     resetPassword: jest.fn(() => Promise.resolve()),
+    updateName: jest.fn((name: string) => Promise.resolve({ ...USER, name })),
+    changePassword: jest.fn(() => Promise.resolve(USER)),
     ...overrides,
   };
 }

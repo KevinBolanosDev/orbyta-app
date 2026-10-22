@@ -9,15 +9,20 @@ import { goBackOrHome, ScreenHeader } from '@/widgets/screen-header';
 /** Funciones que todavía no existen y la fase en que llegan (plan §13). */
 export const COMING_SOON_PHASE = {
   search: 'F9',
-  settings: 'F2.6',
   moduleSettings: 'F2.7',
+  appearance: 'F2.8',
+  language: 'F2.8',
+  security: 'F2.8',
+  notifications: 'F7',
+  data: 'F3',
+  licenses: 'F9',
 } as const;
 
 export type ComingSoonFeature = keyof typeof COMING_SOON_PHASE;
 
 /**
  * Estado vacío "Disponible pronto" para las filas y botones que llevan a pantallas de otras
- * fases (búsqueda global, perfil, configuración…). Se abre encima de los módulos, con su atrás.
+ * fases (búsqueda global, pantallas de configuración…). Se abre encima de los módulos, con su atrás.
  */
 export function ComingSoonPage({ feature }: { feature: ComingSoonFeature }) {
   const { t } = useTranslation();

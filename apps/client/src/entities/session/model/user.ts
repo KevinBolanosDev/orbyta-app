@@ -27,6 +27,7 @@ export const AUTH_ERROR_CODES = [
   'AUTH_INVALID_NAME',
   'AUTH_RESET_INVALID',
   'AUTH_RESET_EXPIRED',
+  'AUTH_NO_SESSION',
   'AUTH_STORAGE',
 ] as const;
 

@@ -72,6 +72,16 @@ export function resetPassword(token: string, password: string): Promise<void> {
   return repository.resetPassword(token, password);
 }
 
+/** Cambia el nombre y lo muestra al instante (saludos, avatar, perfil). */
+export async function updateName(name: string): Promise<User> {
+  return signedIn(await repository.updateName(name));
+}
+
+/** Cambia (o crea, si la cuenta solo entra con Google) la contraseña; la sesión sigue abierta. */
+export async function changePassword(current: string | null, next: string): Promise<User> {
+  return signedIn(await repository.changePassword(current, next));
+}
+
 /** `true` con una sesión iniciada. Mientras se restaura, `false` (la splash sigue visible). */
 export function useIsSignedIn(): boolean {
   return useSessionStore((state) => state.status === 'signedIn');

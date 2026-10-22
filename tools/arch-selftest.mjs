@@ -2,7 +2,7 @@
 // Por cada caso escribe un archivo temporal con una violación, corre el linter, espera que FALLE
 // con la regla indicada y siempre borra el archivo. Se corre con `pnpm arch:selftest` (también en CI).
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -84,7 +84,13 @@ for (const testCase of cases) {
       console.log(output);
     }
   } finally {
-    rmSync(probeDir, { recursive: true, force: true });
+    // En Windows un watcher (editor, Metro) puede tener la carpeta abierta un momento: se reintenta.
+    // Si igual queda, se avisa: una sonda olvidada rompe el lint y puede terminar en un commit.
+    rmSync(probeDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    if (existsSync(probeDir)) {
+      failures += 1;
+      console.error(`Could not remove the probe ${probeDir}: delete it by hand.`);
+    }
   }
 }
 

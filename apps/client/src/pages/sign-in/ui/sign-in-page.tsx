@@ -10,11 +10,10 @@ import {
   useSignInForm,
 } from '@/features/auth';
 import { useTranslation } from '@/shared/i18n';
-import { BrandMark, Button, FormCard, FormScreen, FormTitle, Text, TextField } from '@/shared/ui';
+import { Button, FormBrand, FormCard, FormScreen, FormTitle, Text, TextField } from '@/shared/ui';
 
 /**
- * GLB-03 · Iniciar sesión. Arriba la marca (BR01 `icons`, 96 px: la variante con íconos no se usa
- * más chica, §11.4), título y subtítulo; la tarjeta con correo y contraseña; abajo, fijos sobre el
+ * GLB-03 · Iniciar sesión. Arriba la marca (BR01 animado de 160 px, centrado), título y subtítulo; la tarjeta con correo y contraseña; abajo, fijos sobre el
  * teclado, "Iniciar sesión", "Continuar con Google" y el enlace a crear cuenta.
  */
 export function SignInPage() {
@@ -55,7 +54,7 @@ export function SignInPage() {
         </>
       }
     >
-      <BrandMark size={96} variant="icons" entrance={false} />
+      <FormBrand />
       <FormTitle title={t('auth.signIn.title')} subtitle={t('auth.signIn.subtitle')} />
       <FormCard>
         <TextField

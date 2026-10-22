@@ -146,6 +146,48 @@ describe('local auth repository', () => {
     expect(user.providers).toEqual(['google', 'password']);
   });
 
+  it('changes the name of the signed-in account', async () => {
+    await repo().signUp(VALID);
+    await expect(repo().updateName('  Vale  ')).resolves.toMatchObject({ name: 'Vale' });
+    await expect(repo().restore()).resolves.toMatchObject({ name: 'Vale' });
+    await expect(codeOf(repo().updateName('   '))).resolves.toBe('AUTH_INVALID_NAME');
+  });
+
+  it('changes the password only with the current one', async () => {
+    await repo().signUp(VALID);
+    await expect(codeOf(repo().changePassword('Mala2026!', 'Nueva2026!'))).resolves.toBe(
+      'AUTH_INVALID_CREDENTIALS',
+    );
+    await expect(codeOf(repo().changePassword(null, 'Nueva2026!'))).resolves.toBe(
+      'AUTH_INVALID_CREDENTIALS',
+    );
+    await expect(codeOf(repo().changePassword(VALID.password, 'corta'))).resolves.toBe(
+      'AUTH_WEAK_PASSWORD',
+    );
+    await repo().changePassword(VALID.password, 'Nueva2026!');
+    await expect(codeOf(repo().signIn(VALID.email, VALID.password))).resolves.toBe(
+      'AUTH_INVALID_CREDENTIALS',
+    );
+    await expect(repo().signIn(VALID.email, 'Nueva2026!')).resolves.toMatchObject({
+      providers: ['password'],
+    });
+  });
+
+  it('lets a Google account create its first password', async () => {
+    await repo().signInWithGoogle();
+    const user = await repo().changePassword(null, 'Nueva2026!');
+    expect(user.providers).toEqual(['google', 'password']);
+  });
+
+  it('asks for a session to change the account', async () => {
+    await expect(codeOf(repo().updateName('Ana'))).resolves.toBe('AUTH_NO_SESSION');
+    await repo().signUp(VALID);
+    await repo().signOut();
+    await expect(codeOf(repo().changePassword(null, 'Nueva2026!'))).resolves.toBe(
+      'AUTH_NO_SESSION',
+    );
+  });
+
   it('ignores damaged data and reports storage failures', async () => {
     storage.data.set(AUTH_STORAGE_KEYS.session, '{broken');
     await expect(repo().restore()).resolves.toBeNull();

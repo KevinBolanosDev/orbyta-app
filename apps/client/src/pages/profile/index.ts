@@ -1,3 +1,3 @@
-// Página profile — API pública. Perfil provisional (cuenta y cerrar sesión) hasta GLB-15 en F2.6.
-// Lo consume: la ruta src/app/(app)/profile.tsx.
+// pages/profile — API pública. GLB-15: perfil con GL06, la cuenta (nombre, correo y contraseña,
+// Google) y cerrar sesión. Lo consume: la ruta src/app/(app)/profile/index.tsx.
 export { ProfilePage } from './ui/profile-page';

@@ -11,7 +11,16 @@ import {
   useSignUpForm,
 } from '@/features/auth';
 import { useTranslation } from '@/shared/i18n';
-import { Button, Checkbox, FormCard, FormScreen, FormTitle, Text, TextField } from '@/shared/ui';
+import {
+  Button,
+  Checkbox,
+  FormBrand,
+  FormCard,
+  FormScreen,
+  FormTitle,
+  Text,
+  TextField,
+} from '@/shared/ui';
 
 /**
  * GLB-04 · Crear cuenta: nombre, correo y contraseña con sus reglas en vivo, aceptación de
@@ -62,6 +71,7 @@ export function SignUpPage() {
         </>
       }
     >
+      <FormBrand />
       <FormTitle title={t('auth.signUp.title')} />
       <FormCard>
         <TextField

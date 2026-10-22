@@ -3,6 +3,7 @@ import { act, renderHook } from '@testing-library/react-native';
 import type { AuthRepository } from '../api/auth-repository';
 
 import {
+  changePassword,
   requestPasswordReset,
   resetPassword,
   restoreSession,
@@ -11,6 +12,7 @@ import {
   signInWithGoogle,
   signOut,
   signUp,
+  updateName,
   useCurrentUser,
   useIsSignedIn,
   useSessionStore,
@@ -28,6 +30,8 @@ function fakeRepository(overrides: Partial<AuthRepository> = {}): AuthRepository
     signOut: jest.fn(() => Promise.resolve()),
     requestPasswordReset: jest.fn(() => Promise.resolve({ devLink: '/reset-password?token=t' })),
     resetPassword: jest.fn(() => Promise.resolve()),
+    updateName: jest.fn((name: string) => Promise.resolve({ ...USER, name })),
+    changePassword: jest.fn(() => Promise.resolve(USER)),
     ...overrides,
   };
 }
@@ -82,6 +86,20 @@ describe('session store', () => {
     });
     await resetPassword('t', 'Nueva2026!');
     expect(repository.resetPassword).toHaveBeenCalledWith('t', 'Nueva2026!');
+  });
+
+  it('updates the account on screen after changing the name or the password', async () => {
+    const repository = fakeRepository();
+    setAuthRepository(repository);
+    await act(async () => {
+      await updateName('Ana María');
+    });
+    expect(useSessionStore.getState().user?.name).toBe('Ana María');
+    await act(async () => {
+      await changePassword('Cafe2026!', 'Nueva2026!');
+    });
+    expect(repository.changePassword).toHaveBeenCalledWith('Cafe2026!', 'Nueva2026!');
+    expect(useSessionStore.getState().status).toBe('signedIn');
   });
 
   it('keeps the session untouched when sign-in fails', async () => {

@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import ArrowLeft from 'lucide-react-native/icons/arrow-left';
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
@@ -10,6 +11,8 @@ interface ScreenHeaderProps {
   title: string;
   /** Qué hacer al volver; por defecto, atrás o, si no hay historial (deep link), el inicio. */
   onBack?: () => void;
+  /** Acción a la derecha (GLB-15: el engranaje que abre la configuración). */
+  action?: ReactNode;
 }
 
 /** Atrás: la pantalla anterior si existe y, si se abrió por un enlace directo, el inicio. */
@@ -20,9 +23,9 @@ export function goBackOrHome(): void {
 
 /**
  * Encabezado de las pantallas que se abren encima de los módulos (perfil, configuración, búsqueda):
- * botón de atrás y título. Respeta el área segura de arriba.
+ * botón de atrás, título y, si hace falta, una acción a la derecha. Respeta el área segura de arriba.
  */
-export function ScreenHeader({ title, onBack = goBackOrHome }: ScreenHeaderProps) {
+export function ScreenHeader({ title, onBack = goBackOrHome, action }: ScreenHeaderProps) {
   const { t } = useTranslation();
   return (
     <View style={styles.header}>
@@ -30,6 +33,7 @@ export function ScreenHeader({ title, onBack = goBackOrHome }: ScreenHeaderProps
       <Text variant="titleL" accessibilityRole="header" numberOfLines={1} style={styles.title}>
         {title}
       </Text>
+      {action}
     </View>
   );
 }
