@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { usePreferences } from '@/entities/preference';
+import { setPreference, usePreferences } from '@/entities/preference';
 import { useCurrentUser } from '@/entities/session';
 import { useTranslation } from '@/shared/i18n';
 import {
@@ -78,6 +78,30 @@ export function useBiometricPrompt(): () => Promise<boolean> {
       ),
     [t],
   );
+}
+
+/**
+ * Interruptor de biometría en GLB-11. Activarla pide identificarse una vez (así se sabe que el
+ * equipo la reconoce); apagarla no pide nada. `setEnabled` devuelve si quedó como se pidió.
+ */
+export function useBiometricSetting() {
+  const enabled = usePreferences((preferences) => preferences.biometricUnlock);
+  const support = useBiometricSupport();
+  const prompt = useBiometricPrompt();
+  const setEnabled = useCallback(
+    async (next: boolean) => {
+      if (next && !(await prompt())) return false;
+      setPreference('biometricUnlock', next);
+      return true;
+    },
+    [prompt],
+  );
+  return {
+    available: support.available,
+    kind: support.kind,
+    enabled: enabled && support.available,
+    setEnabled,
+  };
 }
 
 /**

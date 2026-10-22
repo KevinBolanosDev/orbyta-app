@@ -22,14 +22,19 @@ type SetupMessage =
 export interface PinSetupProps {
   /** El PIN quedó guardado (y la biometría, activada o no). */
   onDone: () => void;
+  /**
+   * `create`: el primer PIN, y al final ofrece la biometría. `change`: el PIN nuevo de "Cambiar
+   * PIN" (GLB-11); la biometría queda como estaba.
+   */
+  mode?: 'create' | 'change';
 }
 
 /**
  * Crear PIN (F2.5): se escribe, se confirma y, si el equipo tiene biometría, se ofrece usarla. Un
- * PIN obvio (0000, 1234) se rechaza. Lo usa la capa de bloqueo tras el primer inicio de sesión y,
- * desde F2.8, "Cambiar PIN" en Seguridad (GLB-11).
+ * PIN obvio (0000, 1234) se rechaza. Lo usa la capa de bloqueo tras el primer inicio de sesión y
+ * "Cambiar PIN" en Seguridad (GLB-11), después de pedir el actual.
  */
-export function PinSetup({ onDone }: PinSetupProps) {
+export function PinSetup({ onDone, mode = 'create' }: PinSetupProps) {
   const { t } = useTranslation();
   const support = useBiometricSupport();
   const [step, setStep] = useState<Step>('create');
@@ -75,7 +80,7 @@ export function PinSetup({ onDone }: PinSetupProps) {
     }
     setSaving(false);
     triggerHaptic('success');
-    if (support.available) setStep('biometric');
+    if (mode === 'create' && support.available) setStep('biometric');
     else onDone();
   };
 
@@ -83,9 +88,13 @@ export function PinSetup({ onDone }: PinSetupProps) {
     return <BiometricOffer kind={support.kind} onDone={onDone} />;
   }
 
-  const title = step === 'create' ? t('lock.setup.createTitle') : t('lock.setup.confirmTitle');
-  const subtitle =
-    step === 'create' ? t('lock.setup.createMessage') : t('lock.setup.confirmMessage');
+  const creating = step === 'create';
+  const title = creating
+    ? t(mode === 'change' ? 'lock.change.newTitle' : 'lock.setup.createTitle')
+    : t('lock.setup.confirmTitle');
+  const subtitle = creating
+    ? t(mode === 'change' ? 'lock.change.newMessage' : 'lock.setup.createMessage')
+    : t('lock.setup.confirmMessage');
 
   return (
     <View style={styles.column}>

@@ -18,6 +18,7 @@ import { useBlurTarget } from './app-background';
 export interface SettingsRowSwitch {
   value: boolean;
   onValueChange: (value: boolean) => void;
+  disabled?: boolean;
 }
 
 export interface SettingsRowProps {
@@ -28,6 +29,8 @@ export interface SettingsRowProps {
   leading?: ReactNode;
   /** Valor actual a la derecha ("Oscuro", "Español · USD"). */
   value?: string;
+  /** Cómo lee el valor el lector de pantalla, si el texto no se lee bien ("—" → "Sin dato"). */
+  valueLabel?: string;
   /** Algo más a la derecha (una insignia "Conectado", "Nv. 12"). */
   trailing?: ReactNode;
   /** Abre otra pantalla: la fila se puede tocar y lleva la flecha. */
@@ -42,6 +45,8 @@ export interface SettingsRowProps {
   dragHandle?: ReactNode;
   /** `danger` para acciones como "Cerrar sesión". */
   tone?: 'default' | 'danger';
+  /** Se ve atenuada y no se puede tocar (algo que llega en otra fase). */
+  disabled?: boolean;
   testID?: string;
 }
 
@@ -55,12 +60,14 @@ export function SettingsRow({
   icon,
   leading,
   value,
+  valueLabel,
   trailing,
   onPress,
   switch: toggle,
   chevronLabel,
   dragHandle,
   tone = 'default',
+  disabled = false,
   testID,
 }: SettingsRowProps) {
   const { theme } = useUnistyles();
@@ -76,6 +83,7 @@ export function SettingsRow({
     </>
   );
   const chevron = <Icon icon={ChevronRight} size="list" color={theme.colors.inkSubtle} />;
+  const spokenValue = valueLabel ?? value;
 
   if (toggle) {
     return (
@@ -86,6 +94,7 @@ export function SettingsRow({
           {...(subtitle ? { description: subtitle } : {})}
           value={toggle.value}
           onValueChange={toggle.onValueChange}
+          disabled={toggle.disabled ?? false}
           style={styles.grow}
         />
         {onPress ? (
@@ -120,17 +129,18 @@ export function SettingsRow({
         </Text>
       ) : null}
       {trailing}
-      {onPress ? chevron : null}
+      {onPress && !disabled ? chevron : null}
     </>
   );
 
-  if (!onPress) {
+  if (!onPress || disabled) {
     return (
       <View
-        style={styles.row}
+        style={[styles.row, disabled && styles.disabled]}
         testID={testID}
         accessible
-        accessibilityLabel={[title, value, subtitle].filter(Boolean).join(', ')}
+        accessibilityLabel={[title, spokenValue, subtitle].filter(Boolean).join(', ')}
+        {...(disabled ? { accessibilityState: { disabled: true } } : {})}
       >
         {body}
       </View>
@@ -139,7 +149,7 @@ export function SettingsRow({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label(title, value)}
+      accessibilityLabel={label(title, spokenValue)}
       {...(subtitle ? { accessibilityHint: subtitle } : {})}
       onPress={onPress}
       style={({ pressed }) => [styles.row, styles.focus, pressed && styles.pressed]}
@@ -198,6 +208,9 @@ const styles = StyleSheet.create((theme) => ({
   },
   pressed: {
     opacity: 0.7,
+  },
+  disabled: {
+    opacity: 0.45,
   },
   grow: {
     flex: 1,

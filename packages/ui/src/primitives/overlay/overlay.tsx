@@ -11,6 +11,8 @@ import { usePresence } from '../../motion/use-presence';
 import { componentSize, radius } from '../../tokens';
 import { GlassSurface } from '../glass-surface/glass-surface';
 
+import { useOverlaysHidden } from './overlays-hidden';
+
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 /** Escala desde la que entra el diálogo centrado. */
@@ -34,7 +36,9 @@ interface OverlayProps {
  * El `Modal` es otra raíz en Android: lleva su propio `GestureHandlerRootView` para el arrastre.
  */
 export function Overlay({ visible, onRequestClose, placement, children }: OverlayProps) {
-  const { mounted, progress } = usePresence(visible, { enter: 'spring' });
+  // Escondida por la app (su pantalla de bloqueo): sale como al cerrarse y vuelve al quitarse.
+  const hidden = useOverlaysHidden();
+  const { mounted, progress } = usePresence(visible && !hidden, { enter: 'spring' });
   const scrimStyle = useAnimatedStyle(() => ({ opacity: Math.min(progress.get(), 1) }));
   if (!mounted) return null;
 

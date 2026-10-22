@@ -19,6 +19,25 @@ export const DATE_PATTERNS: Readonly<Record<DateFormat, string>> = {
   ymd: 'yyyy-MM-dd',
 };
 
+/**
+ * Fecha corta en el formato de la región ("22/10/2026", "10/22/2026", "2026-10-22"), en la zona
+ * horaria del usuario: cerca de la medianoche, el día de Bogotá puede no ser el del reloj UTC.
+ */
+export function formatShortDate(date: Date, dateFormat: DateFormat, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone,
+  }).formatToParts(date);
+  const part = (type: 'day' | 'month' | 'year') =>
+    parts.find((item) => item.type === type)?.value ?? '';
+  const [day, month, year] = [part('day'), part('month'), part('year')];
+  if (dateFormat === 'mdy') return `${month}/${day}/${year}`;
+  if (dateFormat === 'ymd') return `${year}-${month}-${day}`;
+  return `${day}/${month}/${year}`;
+}
+
 /** Zona horaria de respaldo si el dispositivo no la informa (plan: el usuario está en Colombia). */
 export const FALLBACK_TIME_ZONE = 'America/Bogota';
 

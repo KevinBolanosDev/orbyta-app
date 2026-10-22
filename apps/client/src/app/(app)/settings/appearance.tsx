@@ -1,6 +1,2 @@
-// Ruta /settings/appearance (GLB-10. TODO(F2.8): apariencia.)
-import { ComingSoonPage } from '@/pages/coming-soon';
-
-export default function AppearanceRoute() {
-  return <ComingSoonPage feature="appearance" />;
-}
+// Ruta /settings/appearance (GLB-10 · Apariencia).
+export { AppearanceSettingsPage as default } from '@/pages/appearance-settings';

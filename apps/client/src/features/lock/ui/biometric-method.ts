@@ -14,6 +14,15 @@ const METHOD_KEYS = {
   iris: 'lock.biometric.methods.iris',
 } as const satisfies Record<BiometricKind, string>;
 
+/** Nombre del método como título de una opción (GLB-11): "Face ID", "Huella digital". */
+const TITLE_KEYS = {
+  faceId: 'lock.biometric.titles.faceId',
+  touchId: 'lock.biometric.titles.touchId',
+  face: 'lock.biometric.titles.face',
+  fingerprint: 'lock.biometric.titles.fingerprint',
+  iris: 'lock.biometric.titles.iris',
+} as const satisfies Record<BiometricKind, string>;
+
 const METHOD_ICONS: Record<BiometricKind, IconComponent> = {
   faceId: ScanFace,
   touchId: FingerprintPattern,
@@ -22,9 +31,13 @@ const METHOD_ICONS: Record<BiometricKind, IconComponent> = {
   iris: ScanEye,
 };
 
-/** Nombre del método para los textos ("Face ID", "tu huella") y su ícono. */
+/** Nombre del método para los textos ("Face ID", "tu huella"), como título y su ícono. */
 export function useBiometricMethod(kind: BiometricKind | null) {
   const { t } = useTranslation();
   const method = kind ?? 'fingerprint';
-  return { name: t(METHOD_KEYS[method]), icon: METHOD_ICONS[method] };
+  return {
+    name: t(METHOD_KEYS[method]),
+    title: t(TITLE_KEYS[method]),
+    icon: METHOD_ICONS[method],
+  };
 }

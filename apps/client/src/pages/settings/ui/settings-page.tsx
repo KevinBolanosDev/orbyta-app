@@ -1,4 +1,4 @@
-import { router, type Href } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import Bell from 'lucide-react-native/icons/bell';
 import FileText from 'lucide-react-native/icons/file-text';
 import Globe from 'lucide-react-native/icons/globe';
@@ -8,11 +8,13 @@ import LockKeyhole from 'lucide-react-native/icons/lock-keyhole';
 import Palette from 'lucide-react-native/icons/palette';
 import ScrollText from 'lucide-react-native/icons/scroll-text';
 import ShieldCheck from 'lucide-react-native/icons/shield-check';
+import { useState } from 'react';
 import { View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { usePreferences } from '@/entities/preference';
 import { useCurrentUser } from '@/entities/session';
+import { useBiometricMethod, useBiometricSetting } from '@/features/lock';
 import { setModuleOrder, setModuleVisible, SortableModuleList } from '@/features/module-settings';
 import { appVersion } from '@/shared/config';
 import { useLanguage, useTranslation } from '@/shared/i18n';
@@ -27,6 +29,8 @@ import {
 } from '@/shared/ui';
 import { ScreenHeader } from '@/widgets/screen-header';
 
+import { LanguageRegionSheet } from './language-region-sheet';
+
 /** Alto de cada fila de módulo: la lista ordenable ubica las filas por posición (GL07). */
 const MODULE_ROW_HEIGHT = 64;
 
@@ -36,10 +40,10 @@ const open = (href: Href) => () => {
 
 /**
  * GLB-09 · Configuración: el centro global. Arriba la fila del perfil con el nivel; GENERAL con el
- * valor actual de cada opción (Apariencia, Idioma y región, Seguridad llegan en F2.8; Notificaciones
- * en F7; Datos en F3); MÓDULOS con el asa para reordenarlos (GL07), su interruptor de mostrar u
- * ocultar y la flecha a su configuración (GLB-17); y "Acerca de" con la versión y los textos
- * legales.
+ * valor actual de cada opción: Apariencia (GLB-10), Idioma y región (la hoja GLB-12, también con
+ * `/settings?sheet=language`), Seguridad (GLB-11), Notificaciones (F7) y Datos (F3); MÓDULOS con el
+ * asa para reordenarlos (GL07), su interruptor de mostrar u ocultar y la flecha a su configuración
+ * (GLB-17); y "Acerca de" con la versión y los textos legales.
  */
 export function SettingsPage() {
   const { t } = useTranslation();
@@ -47,7 +51,10 @@ export function SettingsPage() {
   const user = useCurrentUser();
   const theme = usePreferences((preferences) => preferences.theme);
   const currency = usePreferences((preferences) => preferences.reportingCurrency);
-  const biometric = usePreferences((preferences) => preferences.biometricUnlock);
+  const biometric = useBiometricSetting();
+  const method = useBiometricMethod(biometric.kind);
+  const { sheet } = useLocalSearchParams<{ sheet?: string }>();
+  const [languageOpen, setLanguageOpen] = useState(sheet === 'language');
   const showGamification = usePreferences((preferences) => preferences.showGamification);
   const order = usePreferences((preferences) => preferences.moduleOrder);
   const hidden = usePreferences((preferences) => preferences.hiddenModules);
@@ -81,12 +88,14 @@ export function SettingsPage() {
             icon={Globe}
             title={t('settings.language')}
             value={`${t(`preferences.language.${language}`)} · ${currency}`}
-            onPress={open('/settings/language')}
+            onPress={() => {
+              setLanguageOpen(true);
+            }}
           />
           <SettingsRow
             icon={LockKeyhole}
             title={t('settings.security')}
-            value={biometric ? t('settings.securityBiometric') : t('settings.securityPin')}
+            value={biometric.enabled ? method.title : t('settings.securityPin')}
             onPress={open('/settings/security')}
           />
           <SettingsRow
@@ -146,6 +155,13 @@ export function SettingsPage() {
           />
         </SettingsSection>
       </ScreenScroll>
+
+      <LanguageRegionSheet
+        visible={languageOpen}
+        onClose={() => {
+          setLanguageOpen(false);
+        }}
+      />
     </View>
   );
 }

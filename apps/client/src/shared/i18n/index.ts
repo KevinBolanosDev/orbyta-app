@@ -13,6 +13,7 @@ export {
   DATE_FORMATS,
   DATE_PATTERNS,
   FALLBACK_TIME_ZONE,
+  formatShortDate,
   getRegion,
   NUMBER_FORMATS,
   useNumberLocale,

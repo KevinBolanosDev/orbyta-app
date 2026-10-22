@@ -129,6 +129,7 @@ export { Skeleton, type SkeletonProps, type SkeletonShape } from './primitives/s
 export { BottomSheet, type BottomSheetProps } from './primitives/bottom-sheet/bottom-sheet';
 export { type SheetHeight } from './primitives/bottom-sheet/sheet-math';
 export { Dialog, type DialogProps } from './primitives/dialog/dialog';
+export { OverlaysHidden } from './primitives/overlay/overlays-hidden';
 export { Fab, type FabProps } from './primitives/fab/fab';
 export {
   ProgressBar,

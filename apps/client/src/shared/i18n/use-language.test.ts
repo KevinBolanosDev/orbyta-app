@@ -5,7 +5,10 @@ import { applyLanguage, useLanguage } from './use-language';
 
 describe('language', () => {
   afterEach(async () => {
-    await i18n.changeLanguage('es');
+    // El hook sigue montado hasta la limpieza: el cambio va dentro de act.
+    await act(async () => {
+      await i18n.changeLanguage('es');
+    });
   });
 
   it('starts in the device language (Spanish in the tests)', async () => {

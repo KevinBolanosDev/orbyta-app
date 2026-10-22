@@ -2,7 +2,7 @@
 // re-exporta el design system (tokens, temas, Text…) y suma lo que depende de la app: carga de
 // fuentes, barras del sistema, el fondo aurora del shell con su destino de desenfoque, el scroll de
 // pantalla con los márgenes del shell, la pantalla que tapa la app (arranque y bloqueo) y el avatar
-// con anillo y las filas de configuración (GL04). La preferencia de tema guardada vive en entities/preference.
+// con anillo, las filas de configuración (GL04) y el fundido al cambiar de tema (GLB-10). La preferencia de tema guardada vive en entities/preference.
 // Lo consumen: application/ (arranque y layouts), todas las páginas, widgets, features y entidades.
 // Al importarlo se registran los temas en Unistyles (primer import de @repo/ui).
 export * from '@repo/ui';
@@ -22,6 +22,7 @@ export {
   type SettingsRowProps,
   type SettingsRowSwitch,
 } from './settings-row';
+export { THEME_FADE_MS, ThemeFadeProvider, useThemeFade } from './theme-fade';
 export { ThemeSystemBars } from './theme-system-bars';
 export { useAppFonts } from './use-app-fonts';
 export { useBreakpoint, type Breakpoint } from './use-breakpoint';

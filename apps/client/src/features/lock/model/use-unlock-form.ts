@@ -36,9 +36,9 @@ export function useLockoutRemaining(attempts: PinAttempts) {
 /**
  * Estado del PIN en GLB-02: los dígitos escritos, la comprobación al llegar al cuarto, la sacudida
  * y el mensaje (intentos que quedan o la espera con su cuenta regresiva). Mientras hay que esperar,
- * el pad no escribe.
+ * el pad no escribe. "Cambiar PIN" (GLB-11) lo usa para el PIN actual: los fallos cuentan igual.
  */
-export function useUnlockForm() {
+export function useUnlockForm({ onUnlocked }: { onUnlocked?: () => void } = {}) {
   const { t } = useTranslation();
   const attempts = usePinAttempts();
   const lockout = useLockoutRemaining(attempts);
@@ -53,7 +53,10 @@ export function useUnlockForm() {
     setChecking(true);
     const next = await submitPin(value);
     setChecking(false);
-    if (next === 'ok') return;
+    if (next === 'ok') {
+      onUnlocked?.();
+      return;
+    }
     lockout.refresh();
     triggerHaptic('error');
     setShakeKey((key) => key + 1);

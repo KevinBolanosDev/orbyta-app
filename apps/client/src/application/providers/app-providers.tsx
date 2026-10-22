@@ -12,6 +12,7 @@ import { protectScreen, useLowPowerMode } from '@/shared/lib';
 import {
   AccessibilityPreferencesProvider,
   AmountPrivacyProvider,
+  ThemeFadeProvider,
   ThemeSystemBars,
   ToastProvider,
 } from '@/shared/ui';
@@ -31,7 +32,8 @@ const GestureRoot = Platform.OS === 'web' ? Fragment : GestureHandlerRootView;
 
 /**
  * Preferencias que se pasan a @repo/ui por contexto: "reducir movimiento" y "reducir transparencia"
- * (apagadas siguen al sistema), el modo privado de la sesión y los toasts de toda la app. Con el
+ * (apagadas siguen al sistema), el modo privado de la sesión, los toasts de toda la app y el fundido
+ * al cambiar de tema (GLB-10, encima de todo, también del bloqueo). Con el
  * ahorro de batería del sistema también se reduce el movimiento: los bucles (aurora, órbita del
  * logo, reflejos) se quedan quietos (design-system.md §4, M09 y M20).
  */
@@ -48,7 +50,9 @@ function PreferenceProviders({ children }: { children: ReactNode }) {
       reduceTransparency={reduceTransparency ? true : undefined}
     >
       <AmountPrivacyProvider hidden={amountsHidden} hiddenLabel={t('amount.hidden')}>
-        <ToastProvider dismissLabel={t('common.dismiss')}>{children}</ToastProvider>
+        <ToastProvider dismissLabel={t('common.dismiss')}>
+          <ThemeFadeProvider>{children}</ThemeFadeProvider>
+        </ToastProvider>
       </AmountPrivacyProvider>
     </AccessibilityPreferencesProvider>
   );
@@ -80,8 +84,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
         <I18nProvider>
           <ThemeSystemBars />
           <PreferenceProviders>
-            {stateReady ? children : null}
-            <AppCover stateReady={stateReady} />
+            <AppCover stateReady={stateReady}>{children}</AppCover>
           </PreferenceProviders>
         </I18nProvider>
       </SafeAreaProvider>

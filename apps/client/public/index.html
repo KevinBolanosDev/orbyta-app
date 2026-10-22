@@ -43,6 +43,11 @@
       html.light {
         background-color: #eef3fb;
       }
+      /* Fundido cruzado al cambiar de tema en Apariencia (GLB-10, src/shared/ui/theme-fade.tsx). */
+      ::view-transition-old(root),
+      ::view-transition-new(root) {
+        animation-duration: 300ms;
+      }
     </style>
     <!-- Reset recomendado por react-native-web: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
     <style id="expo-reset">

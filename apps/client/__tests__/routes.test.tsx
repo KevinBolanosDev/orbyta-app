@@ -285,7 +285,7 @@ describe('routes', () => {
 
   describe('placeholders for later phases', () => {
     it.each([
-      ['/settings/appearance', 'La apariencia llegará en F2.8.'],
+      ['/settings/notifications', 'La configuración de notificaciones llegará en F7.'],
       ['/settings/data', 'La gestión de tus datos llegará en F3.'],
       ['/search', 'La búsqueda global llegará en F9.'],
     ])('%s shows "Disponible pronto"', async (url, message) => {
@@ -664,7 +664,8 @@ describe('routes', () => {
       expect(screen.getByLabelText(/^Versión, \d+\.\d+\.\d+/)).toBeOnTheScreen();
 
       await fireEvent.press(screen.getByRole('button', { name: 'Seguridad, PIN' }));
-      expect(await screen.findByText('La seguridad llegará en F2.8.')).toBeOnTheScreen();
+      expect(await screen.findByRole('header', { name: 'Seguridad' })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Cambiar PIN' })).toBeOnTheScreen();
     });
 
     it('hides a module from the hub with its switch', async () => {
@@ -774,6 +775,175 @@ describe('routes', () => {
     it('shows the not-found page for an unknown module', async () => {
       await render('/settings/modules/crypto');
       expect(await screen.findByText('No encontramos esta página')).toBeOnTheScreen();
+    });
+  });
+
+  describe('appearance, security and language', () => {
+    afterEach(async () => {
+      jest.mocked(LocalAuthentication.hasHardwareAsync).mockResolvedValue(false);
+      jest.mocked(LocalAuthentication.isEnrolledAsync).mockResolvedValue(false);
+      jest.mocked(LocalAuthentication.supportedAuthenticationTypesAsync).mockResolvedValue([]);
+      await act(() => {
+        setPreference('theme', 'system');
+        setPreference('reduceTransparency', false);
+        setPreference('showGamification', true);
+        setPreference('privacyOnOpen', false);
+        setPreference('biometricUnlock', false);
+        setPreference('autoLockMinutes', 1);
+        setPreference('language', null);
+        setPreference('dateFormat', null);
+        setPreference('numberFormat', null);
+        setPreference('reportingCurrency', 'USD');
+        setPreference('activeCurrencies', ['COP', 'USD']);
+      });
+    });
+
+    /** El equipo tiene huella (en Jest corre como iOS: "Touch ID"). */
+    function withFingerprint(success: boolean) {
+      jest.mocked(LocalAuthentication.hasHardwareAsync).mockResolvedValue(true);
+      jest.mocked(LocalAuthentication.isEnrolledAsync).mockResolvedValue(true);
+      jest
+        .mocked(LocalAuthentication.supportedAuthenticationTypesAsync)
+        .mockResolvedValue([LocalAuthentication.AuthenticationType.FINGERPRINT]);
+      jest
+        .mocked(LocalAuthentication.authenticateAsync)
+        .mockResolvedValue(success ? { success: true } : { success: false, error: 'user_cancel' });
+    }
+
+    it('changes the theme and the appearance switches (GLB-10)', async () => {
+      await render('/settings');
+      await fireEvent.press(await screen.findByRole('button', { name: 'Apariencia, Sistema' }));
+      expect(await screen.findByRole('radio', { name: 'Sistema' })).toBeChecked();
+      await fireEvent.press(screen.getByRole('radio', { name: 'Claro' }));
+      expect(getPreferences().theme).toBe('light');
+      expect(screen.getByRole('radio', { name: 'Claro' })).toBeChecked();
+
+      await fireEvent.press(screen.getByRole('switch', { name: 'Reducir transparencia' }));
+      await fireEvent.press(screen.getByRole('switch', { name: 'Mostrar gamificación' }));
+      await fireEvent.press(screen.getByRole('switch', { name: 'Modo privado al abrir' }));
+      expect(getPreferences()).toMatchObject({
+        reduceTransparency: true,
+        showGamification: false,
+        privacyOnOpen: true,
+      });
+
+      // Configuración muestra el tema nuevo y, sin gamificación, no muestra el nivel.
+      await goBack();
+      expect(await screen.findByRole('button', { name: 'Apariencia, Claro' })).toBeOnTheScreen();
+      expect(screen.queryByText('Nv. 1')).not.toBeOnTheScreen();
+    });
+
+    it('changes the PIN after asking for the current one (GLB-11)', async () => {
+      await render('/settings/security');
+      await fireEvent.press(await screen.findByRole('button', { name: 'Cambiar PIN' }));
+      expect(await screen.findByText('Escribe tu PIN actual')).toBeOnTheScreen();
+      await typePin('1111');
+      expect(await screen.findByText('PIN incorrecto. Intentos que quedan: 4.')).toBeOnTheScreen();
+
+      await typePin(PIN);
+      expect(await screen.findByText('Elige tu PIN nuevo')).toBeOnTheScreen();
+      await typePin('1357');
+      expect(await screen.findByText('Confirma tu PIN')).toBeOnTheScreen();
+      await typePin('1357');
+
+      expect(await screen.findByText('Listo. Tu PIN cambió.')).toBeOnTheScreen();
+      expect(await screen.findByRole('header', { name: 'Seguridad' })).toBeOnTheScreen();
+      const userId = useSessionStore.getState().user?.id ?? '';
+      const pins = createPinRepository(secureStorage);
+      expect(await pins.verifyPin(userId, '1357')).toBe(true);
+      expect(await pins.verifyPin(userId, PIN)).toBe(false);
+    });
+
+    it('chooses the auto-lock time and shows this device (GLB-11)', async () => {
+      await render('/settings/security');
+      await fireEvent.press(
+        await screen.findByRole('button', { name: 'Bloqueo automático, Tras 1 min' }),
+      );
+      await fireEvent.press(await screen.findByRole('radio', { name: 'Tras 5 min' }));
+      expect(getPreferences().autoLockMinutes).toBe(5);
+      expect(
+        await screen.findByRole('button', { name: 'Bloqueo automático, Tras 5 min' }),
+      ).toBeOnTheScreen();
+
+      // Sin biometría en el equipo, el interruptor queda apagado.
+      expect(screen.getByRole('switch', { name: 'Biometría' })).toBeDisabled();
+      expect(screen.getByText('Este equipo')).toBeOnTheScreen();
+      expect(
+        screen.getByLabelText('Cerrar sesión en todos los dispositivos, Disponible en B1'),
+      ).toBeDisabled();
+    });
+
+    it('turns biometrics on only after the system recognizes the person (GLB-11)', async () => {
+      withFingerprint(false);
+      await render('/settings');
+      await fireEvent.press(await screen.findByRole('button', { name: 'Seguridad, PIN' }));
+      await fireEvent.press(await screen.findByRole('switch', { name: 'Touch ID' }));
+      expect(await screen.findByText('No se pudo activar Touch ID.')).toBeOnTheScreen();
+      expect(getPreferences().biometricUnlock).toBe(false);
+
+      withFingerprint(true);
+      await fireEvent.press(screen.getByRole('switch', { name: 'Touch ID' }));
+      await waitFor(() => {
+        expect(getPreferences().biometricUnlock).toBe(true);
+      });
+      expect(screen.getByRole('switch', { name: 'Touch ID' })).toBeChecked();
+
+      await goBack();
+      expect(await screen.findByRole('button', { name: 'Seguridad, Touch ID' })).toBeOnTheScreen();
+    });
+
+    it('opens the language sheet from its link and changes the language at once (GLB-12)', async () => {
+      // Bloqueada, la hoja no se ve encima del PIN; aparece al desbloquear.
+      await render('/settings/language', { keepLocked: true });
+      expect(await screen.findByText(LOCK_SUBTITLE)).toBeOnTheScreen();
+      expect(screen.queryByText('Idioma de la app')).not.toBeOnTheScreen();
+      await unlock();
+      expect(await screen.findByText('Idioma de la app')).toBeOnTheScreen();
+      expect(
+        screen.getByLabelText('Tasa de cambio, Sin dato, TRM oficial · llega en B4'),
+      ).toBeOnTheScreen();
+
+      await fireEvent.press(screen.getByRole('radio', { name: 'English' }));
+      expect(getPreferences().language).toBe('en');
+      expect(await screen.findByText('App language')).toBeOnTheScreen();
+    });
+
+    it('chooses the currencies and the formats (GLB-12)', async () => {
+      await render('/settings');
+      await fireEvent.press(
+        await screen.findByRole('button', { name: 'Idioma y región, Español · USD' }),
+      );
+
+      await fireEvent.press(await screen.findByRole('button', { name: 'Moneda de reporte, USD' }));
+      await fireEvent.press(await screen.findByRole('radio', { name: 'COP' }));
+      expect(
+        await screen.findByRole('button', { name: 'Moneda de reporte, COP' }),
+      ).toBeOnTheScreen();
+
+      // La moneda de reporte no se puede apagar; la otra sí.
+      await fireEvent.press(screen.getByRole('button', { name: 'Monedas activas, COP · USD' }));
+      expect(await screen.findByRole('checkbox', { name: 'COP' })).toBeDisabled();
+      await fireEvent.press(screen.getByRole('checkbox', { name: 'USD' }));
+      expect(getPreferences().activeCurrencies).toEqual(['COP']);
+      await fireEvent.press(screen.getByRole('button', { name: 'Volver a Idioma y región' }));
+
+      await fireEvent.press(
+        await screen.findByRole('button', { name: /^Formato de fecha, \d{2}\/\d{2}\/\d{4}$/ }),
+      );
+      await fireEvent.press(await screen.findByRole('radio', { name: /^\d{4}-\d{2}-\d{2}$/ }));
+      expect(getPreferences().dateFormat).toBe('ymd');
+      expect(
+        await screen.findByRole('button', { name: /^Formato de fecha, \d{4}-\d{2}-\d{2}$/ }),
+      ).toBeOnTheScreen();
+
+      await fireEvent.press(
+        screen.getByRole('button', { name: 'Formato de números, 1.234.567,89' }),
+      );
+      await fireEvent.press(await screen.findByRole('radio', { name: '1,234,567.89' }));
+      expect(getPreferences().numberFormat).toBe('en-US');
+      expect(
+        await screen.findByRole('button', { name: 'Formato de números, 1,234,567.89' }),
+      ).toBeOnTheScreen();
     });
   });
 

@@ -18,6 +18,7 @@ import {
 } from './bottom-sheet/sheet-math';
 import { Dialog } from './dialog/dialog';
 import { Fab } from './fab/fab';
+import { OverlaysHidden } from './overlay/overlays-hidden';
 import { ProgressBar, ProgressRing } from './progress/progress';
 import { budgetTone, progressPercent, ringGeometry, stepState } from './progress/progress-math';
 import { SegmentedControl } from './segmented-control/segmented-control';
@@ -476,6 +477,19 @@ describe('BottomSheet (P24) and Dialog (P25)', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
 
     await rerender(sheet(false, onClose));
+    await advance(420);
+    expect(screen.queryByText('Contenido')).toBeNull();
+  });
+
+  it('hides an open sheet while the app hides its overlays, and shows it again after', async () => {
+    const hidden = (value: boolean) => (
+      <OverlaysHidden hidden={value}>{sheet(true, jest.fn())}</OverlaysHidden>
+    );
+    const { rerender } = await render(hidden(true));
+    expect(screen.queryByText('Contenido')).toBeNull();
+    await rerender(hidden(false));
+    expect(screen.getByText('Contenido')).toBeOnTheScreen();
+    await rerender(hidden(true));
     await advance(420);
     expect(screen.queryByText('Contenido')).toBeNull();
   });
