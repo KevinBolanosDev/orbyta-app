@@ -1006,6 +1006,43 @@ describe('routes', () => {
     });
   });
 
+  // F2.9 · tabla de usabilidad (docs/flujo/F2.md): todo destino de F2 en 3 toques o menos, también
+  // desde otro módulo y no solo desde el Hub.
+  describe('three taps from anywhere', () => {
+    it.each(MODULE_IDS.filter((id) => id !== 'expenses'))(
+      'reaches the last tab of %s from another module',
+      async (moduleId) => {
+        await render('/expenses');
+        const tabs = MODULE_TABS[moduleId];
+        const last = tabs[tabs.length - 1] ?? tabs[0];
+        // 1: conmutador · 2: módulo · 3: pestaña.
+        await fireEvent.press(await screen.findByRole('button', { name: /Cambiar de módulo/ }));
+        await fireEvent.press(
+          await screen.findByRole('button', { name: new RegExp(`^${MODULE_NAMES[moduleId]}\\.`) }),
+        );
+        await fireEvent.press(
+          await screen.findByRole('tab', { name: TAB_NAMES[moduleId]?.[last] }),
+        );
+        expect(
+          await screen.findByText(`${MODULE_NAMES[moduleId]} · ${TAB_NAMES[moduleId]?.[last]}`),
+        ).toBeOnTheScreen();
+      },
+    );
+
+    it.each([
+      ['Apariencia, Sistema', 'Reducir movimiento'],
+      ['Seguridad, PIN', 'Bloqueo automático'],
+      ['Idioma y región, Español · USD', 'Idioma de la app'],
+    ])('opens "%s" from a module in three taps', async (row, content) => {
+      await render('/stocks/market');
+      // 1: avatar · 2: engranaje · 3: la fila.
+      await fireEvent.press(await screen.findByRole('button', { name: /Abrir el perfil de/ }));
+      await fireEvent.press(await screen.findByRole('button', { name: 'Abrir la configuración' }));
+      await fireEvent.press(await screen.findByRole('button', { name: row }));
+      expect(await screen.findByText(content)).toBeOnTheScreen();
+    });
+  });
+
   describe('quick actions', () => {
     it('opens the menu with the module actions first and shows a coming-soon notice', async () => {
       await render('/stocks');

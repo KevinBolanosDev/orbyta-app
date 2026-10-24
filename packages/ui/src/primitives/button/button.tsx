@@ -98,6 +98,8 @@ const styles = StyleSheet.create((theme) => ({
   focus: focusRing(theme.colors.focus),
   pressable: (fullWidth: boolean) => ({
     alignSelf: fullWidth ? 'stretch' : 'flex-start',
+    // El anillo de foco (web) sigue la forma de píldora del botón.
+    borderRadius: theme.radius.pill,
   }),
   body: (variant: ButtonVariant, size: ButtonSize, inactive: boolean) => ({
     minHeight: HEIGHT[size],

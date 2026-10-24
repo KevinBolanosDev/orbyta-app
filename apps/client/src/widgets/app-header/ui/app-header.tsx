@@ -5,8 +5,9 @@ import EyeOff from 'lucide-react-native/icons/eye-off';
 import Search from 'lucide-react-native/icons/search';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
-import Animated from 'react-native-reanimated';
-import { StyleSheet } from 'react-native-unistyles';
+import Animated, { Extrapolation, interpolate, useAnimatedStyle } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { toggleAmountsHidden, useAmountsHidden } from '@/entities/preference';
 import type { ModuleId } from '@/shared/config';
@@ -21,8 +22,12 @@ import {
   radius,
   Text,
   useBlurTarget,
+  useHeaderScroll,
   usePress,
 } from '@/shared/ui';
+
+/** Px de scroll en los que el header pasa de su alto completo al compacto. */
+const COMPACT_AFTER = 48;
 
 interface AppHeaderProps {
   /** Módulo actual o `hub`: decide el símbolo y el título de la izquierda. */
@@ -39,14 +44,16 @@ interface AppHeaderProps {
 /**
  * W01 · AppHeader: arriba de cada pantalla de módulo. A la izquierda, el módulo actual (logo en el
  * Hub, su ícono en los demás) y su nombre, que abre el conmutador; a la derecha, buscar, modo
- * privado (ojo) y el avatar, que abre el perfil. Es vidrio `chrome`. TODO(F2.9): compactarlo al
- * hacer scroll.
+ * privado (ojo) y el avatar, que abre el perfil. Es vidrio `chrome`. Se encoge al hacer scroll
+ * (§7.4): pierde relleno arriba y abajo, en el hilo de UI y siguiendo al dedo; los botones conservan
+ * sus 44 px.
  */
 export function AppHeader({ current, userName, onOpenSwitcher }: AppHeaderProps) {
   const { t } = useTranslation();
   const blurTarget = useBlurTarget();
   const hidden = useAmountsHidden();
   const title = t(`modules.${current}`);
+  const compactStyle = useCompactOnScroll();
 
   const content = (
     <>
@@ -59,7 +66,7 @@ export function AppHeader({ current, userName, onOpenSwitcher }: AppHeaderProps)
   );
 
   return (
-    <View style={styles.header}>
+    <Animated.View style={[styles.header, compactStyle]}>
       {onOpenSwitcher ? (
         <TitleButton
           label={t('nav.switcher.open', { module: title })}
@@ -98,8 +105,29 @@ export function AppHeader({ current, userName, onOpenSwitcher }: AppHeaderProps)
           <Avatar name={userName} size={40} />
         </Pressable>
       </View>
-    </View>
+    </Animated.View>
   );
+}
+
+/** Relleno vertical según el scroll de la pantalla al frente: completo arriba, compacto tras 48 px. */
+function useCompactOnScroll() {
+  const scroll = useHeaderScroll();
+  const insets = useSafeAreaInsets();
+  const { theme } = useUnistyles();
+  const full = theme.space[2];
+  const compact = theme.space[1];
+  return useAnimatedStyle(() => {
+    const progress = interpolate(
+      scroll?.get() ?? 0,
+      [0, COMPACT_AFTER],
+      [0, 1],
+      Extrapolation.CLAMP,
+    );
+    return {
+      paddingTop: insets.top + full - (full - compact) * progress,
+      paddingBottom: full - (full - compact) * progress,
+    };
+  });
 }
 
 interface TitleButtonProps {
@@ -130,15 +158,13 @@ function TitleButton({ label, onPress, blurTarget, children }: TitleButtonProps)
   );
 }
 
-const styles = StyleSheet.create((theme, rt) => ({
+const styles = StyleSheet.create((theme) => ({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: theme.space[3],
-    paddingTop: rt.insets.top + theme.space[2],
     paddingHorizontal: theme.layout.screenGutter,
-    paddingBottom: theme.space[2],
     zIndex: theme.z.sticky,
   },
   pressable: { flexShrink: 1, ...focusRing(theme.colors.focus) },

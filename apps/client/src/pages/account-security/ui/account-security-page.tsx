@@ -27,7 +27,7 @@ export function AccountSecurityPage() {
   return (
     <View style={styles.page}>
       <ScreenHeader title={t('profile.security.title')} />
-      <ScreenScroll>
+      <ScreenScroll narrow>
         <View style={styles.email}>
           <SettingsGroup>
             <SettingsRow icon={Mail} title={t('profile.security.email')} subtitle={form.email} />

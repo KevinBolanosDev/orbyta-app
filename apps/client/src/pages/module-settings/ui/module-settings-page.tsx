@@ -32,7 +32,7 @@ export function ModuleSettingsPage({ moduleId }: { moduleId: ModuleId }) {
     <View style={styles.page}>
       {/* El nombre va grande abajo, con su ícono; arriba, de dónde se viene. */}
       <ScreenHeader title={t('settings.title')} />
-      <ScreenScroll>
+      <ScreenScroll narrow>
         <View style={styles.identity}>
           <ModuleIcon moduleId={moduleId} size={56} />
           <View style={styles.texts}>

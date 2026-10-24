@@ -59,7 +59,7 @@ export function SecuritySettingsPage() {
   return (
     <View style={styles.page}>
       <ScreenHeader title={t('security.title')} />
-      <ScreenScroll>
+      <ScreenScroll narrow>
         <SettingsSection title={t('security.unlock')}>
           {biometric.available ? (
             <SettingsRow

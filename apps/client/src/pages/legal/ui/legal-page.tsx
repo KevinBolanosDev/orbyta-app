@@ -16,7 +16,7 @@ export function LegalPage({ document }: { document: LegalDocument }) {
   return (
     <AppBackground intensity="dimmed">
       <ScreenHeader title={t(`legal.${document}`)} />
-      <ScreenScroll>
+      <ScreenScroll narrow>
         <EmptyState icon={FileText} title={t('comingSoon.title')} message={t('legal.message')} />
       </ScreenScroll>
     </AppBackground>

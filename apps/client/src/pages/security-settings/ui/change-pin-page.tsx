@@ -17,7 +17,7 @@ export function ChangePinPage() {
   return (
     <View style={styles.page}>
       <ScreenHeader title={t('security.changePin')} />
-      <ScreenScroll>
+      <ScreenScroll narrow>
         <ChangePin
           onDone={() => {
             toast.show({ tone: 'success', message: t('security.pinChanged') });

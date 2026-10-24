@@ -53,7 +53,7 @@ export function ProfilePage() {
           />
         }
       />
-      <ScreenScroll>
+      <ScreenScroll narrow>
         <ProfileHeader />
 
         {showGamification ? (

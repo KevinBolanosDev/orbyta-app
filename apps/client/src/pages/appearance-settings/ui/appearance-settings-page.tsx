@@ -57,7 +57,7 @@ export function AppearanceSettingsPage() {
   return (
     <View style={styles.page}>
       <ScreenHeader title={t('appearance.title')} />
-      <ScreenScroll>
+      <ScreenScroll narrow>
         <GlassSurface level="card" {...(blurTarget ? { blurTarget } : {})}>
           <View style={styles.themeCard}>
             <Text variant="titleS" accessibilityRole="header">

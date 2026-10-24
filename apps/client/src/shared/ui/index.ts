@@ -14,7 +14,13 @@ export { FormScreen } from './form-screen';
 export { ModuleGlyph } from './module-glyph';
 export { Screen } from './primitives';
 export { RingedAvatar } from './ringed-avatar';
-export { ScreenScroll, ShellInsetsProvider, useShellInsets } from './screen-scroll';
+export {
+  HeaderScrollProvider,
+  ScreenScroll,
+  ShellInsetsProvider,
+  useHeaderScroll,
+  useShellInsets,
+} from './screen-scroll';
 export {
   SettingsGroup,
   SettingsRow,

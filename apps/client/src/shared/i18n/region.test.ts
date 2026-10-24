@@ -12,8 +12,11 @@ import {
 const COLOMBIA = { numberFormat: 'es-CO', dateFormat: 'dmy', timeZone: 'America/Bogota' } as const;
 
 describe('active region', () => {
-  afterEach(() => {
-    applyRegion(COLOMBIA);
+  afterEach(async () => {
+    // Puede quedar un lector montado hasta la limpieza: el cambio va dentro de act.
+    await act(() => {
+      applyRegion(COLOMBIA);
+    });
   });
 
   it('starts in Colombian format', () => {

@@ -33,6 +33,8 @@ export const layout = {
   cardPadding: { compact: 20, medium: 24, expanded: 28 },
   /** Ancho máximo del contenido en `expanded`. */
   contentMaxWidth: 1200,
+  /** Ancho máximo de listas de ajustes y formularios: filas largas de 1200 px se leen mal. */
+  readingMaxWidth: 720,
   /** Objetivo táctil mínimo y separación entre objetivos (§10). */
   minTouchTarget: 44,
   minTouchGap: 8,

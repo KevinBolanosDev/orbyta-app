@@ -18,8 +18,8 @@ import { useAppActive } from './use-app-active';
  * M09 · Orbes ambientales: deriva de hasta ±60 px en 8 s con `sine.inOut`, ida y vuelta, en bucle.
  * Se pausa con la app en segundo plano o con `paused` (pantalla tapada por otra); con "reducir
  * movimiento" el orbe vuelve a su sitio y queda quieto. `seed` hace que cada orbe vaya a un destino
- * distinto.
- * TODO(F2): pausar también en modo ahorro de batería (necesita expo-battery).
+ * distinto. Con el ahorro de batería, la app fuerza "reducir movimiento" y también queda quieto
+ * (`AppProviders`, F2.3).
  */
 export function useOrbDrift(seed: number, paused = false) {
   const reduceMotion = useReduceMotion();

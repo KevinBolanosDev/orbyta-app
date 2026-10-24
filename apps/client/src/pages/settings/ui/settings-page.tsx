@@ -64,7 +64,7 @@ export function SettingsPage() {
   return (
     <View style={styles.page}>
       <ScreenHeader title={t('settings.title')} />
-      <ScreenScroll>
+      <ScreenScroll narrow>
         <SettingsGroup>
           <SettingsRow
             leading={<RingedAvatar name={user?.name ?? user?.email ?? '?'} size={40} />}

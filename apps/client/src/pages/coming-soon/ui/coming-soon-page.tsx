@@ -25,7 +25,7 @@ export function ComingSoonPage({ feature }: { feature: ComingSoonFeature }) {
   return (
     <View style={styles.page}>
       <ScreenHeader title={t('comingSoon.title')} />
-      <ScreenScroll>
+      <ScreenScroll narrow>
         <EmptyState
           icon={Sparkles}
           title={t('comingSoon.title')}

@@ -1,6 +1,6 @@
 import GripVertical from 'lucide-react-native/icons/grip-vertical';
 import { useEffect, type ReactNode } from 'react';
-import { AccessibilityInfo, View } from 'react-native';
+import { AccessibilityInfo, Platform, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   useAnimatedReaction,
@@ -14,7 +14,14 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import type { ModuleId } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
-import { duration, Icon, timingConfig, triggerHaptic, useReduceMotion } from '@/shared/ui';
+import {
+  duration,
+  focusRing,
+  Icon,
+  timingConfig,
+  triggerHaptic,
+  useReduceMotion,
+} from '@/shared/ui';
 
 import {
   moveModule,
@@ -210,6 +217,7 @@ function SortableRow({
           else if (action === 'moveDown' || action === 'increment') onMove(1);
         }}
         hitSlop={8}
+        {...webKeyboard(onMove)}
         style={styles.handle}
       >
         <Icon icon={GripVertical} size="list" color={theme.colors.inkSubtle} />
@@ -220,6 +228,27 @@ function SortableRow({
   return (
     <Animated.View style={[styles.row(rowHeight), rowStyle]}>{renderRow(id, handle)}</Animated.View>
   );
+}
+
+interface WebKeyEvent {
+  key: string;
+  preventDefault: () => void;
+}
+
+/**
+ * Web: el asa entra en el orden de Tab y las flechas arriba y abajo la mueven, como "Subir" y
+ * "Bajar". react-native-web pasa `onKeyDown` al elemento; los tipos de React Native no lo tienen.
+ */
+function webKeyboard(onMove: (step: -1 | 1) => void): object {
+  if (Platform.OS !== 'web') return {};
+  return {
+    focusable: true,
+    onKeyDown: (event: WebKeyEvent) => {
+      if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+      event.preventDefault();
+      onMove(event.key === 'ArrowUp' ? -1 : 1);
+    },
+  };
 }
 
 const styles = StyleSheet.create((theme) => ({
@@ -239,5 +268,7 @@ const styles = StyleSheet.create((theme) => ({
     height: theme.layout.minTouchTarget,
     alignItems: 'center',
     justifyContent: 'center',
+    borderRadius: theme.radius.xs,
+    ...focusRing(theme.colors.focus),
   },
 }));

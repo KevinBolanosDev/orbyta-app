@@ -17,7 +17,13 @@ import {
 } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
 import { useIsOnline, useSwitchModule } from '@/shared/lib';
-import { OfflineBanner, ShellInsetsProvider, useBreakpoint, useToast } from '@/shared/ui';
+import {
+  HeaderScrollProvider,
+  OfflineBanner,
+  ShellInsetsProvider,
+  useBreakpoint,
+  useToast,
+} from '@/shared/ui';
 import { AppHeader } from '@/widgets/app-header';
 import { ModuleRail, ModuleSwitcherSheet } from '@/widgets/module-switcher';
 import { TAB_BAR_HEIGHT, TAB_BAR_MARGIN } from '@/widgets/module-tab-bar';
@@ -114,22 +120,25 @@ function ModulesShell() {
         />
       )}
       <View style={styles.column}>
-        <AppHeader
-          current={current}
-          userName={user?.name ?? user?.email ?? t('profile.provisionalName')}
-          {...(compact
-            ? {
-                onOpenSwitcher: () => {
-                  setSheetOpen(true);
-                },
-              }
-            : {})}
-        />
-        <OfflineBanner visible={!online} message={t('sync.offline')} />
-        {/* En el Hub el final del scroll deja libre el FAB; cada módulo suma además su tab bar. */}
-        <ShellInsetsProvider bottom={FAB_CLEARANCE}>
-          <TabSlot style={nativeStyles.content} />
-        </ShellInsetsProvider>
+        {/* El header se encoge con el scroll de la pantalla al frente (W01, §7.4). */}
+        <HeaderScrollProvider>
+          <AppHeader
+            current={current}
+            userName={user?.name ?? user?.email ?? t('profile.provisionalName')}
+            {...(compact
+              ? {
+                  onOpenSwitcher: () => {
+                    setSheetOpen(true);
+                  },
+                }
+              : {})}
+          />
+          <OfflineBanner visible={!online} message={t('sync.offline')} />
+          {/* En el Hub el final del scroll deja libre el FAB; cada módulo suma además su tab bar. */}
+          <ShellInsetsProvider bottom={FAB_CLEARANCE}>
+            <TabSlot style={nativeStyles.content} />
+          </ShellInsetsProvider>
+        </HeaderScrollProvider>
       </View>
       <QuickActionMenu
         actions={quickActionsFor(current, modules)}

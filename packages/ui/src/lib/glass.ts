@@ -45,8 +45,8 @@ export function cssBackdropFilter({ blur, saturation }: Pick<GlassStyle, 'blur' 
 
 /**
  * Intensidad de `BlurView` (0–100) para un radio de desenfoque. expo-blur no usa píxeles: con el
- * doble del radio, 30 → 60 y 40 → 80 se parecen al desenfoque de la web. TODO(F2): ajustar en
- * equipo al medir FPS.
+ * doble del radio, 30 → 60 y 40 → 80 se parecen al desenfoque de la web. TODO(F9): ajustar al medir
+ * FPS en un Android físico de gama media.
  */
 export function nativeBlurIntensity(blur: number): number {
   return Math.min(100, Math.round(blur * 2));
